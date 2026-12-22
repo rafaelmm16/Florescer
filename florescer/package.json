@@ -9,6 +9,7 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "server": "node server/index.js",
+    "build:apk": "eas build --platform android --profile preview",
     "test": "jest --watchAll",
     "reset-project": "node scripts/reset-project.js"
   },

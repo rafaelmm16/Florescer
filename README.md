@@ -4,20 +4,18 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 
 ## 📱 Funcionalidades
 
-- ✅ **Gerenciamento de Hábitos**: Criar, visualizar, editar e reorganizar hábitos com facilidade
-- 🔥 **Sistema de Ofensivas (Streaks)**: Acompanhe dias seguidos de conclusão com contadores dinâmicos e recorde pessoal
+- ✅ **Gerenciamento de Hábitos por Dia da Semana**: Crie, edite, pause (modo férias), filtre por categoria e reorganize hábitos com arrastar e soltar, separando hábitos de **Hoje** de **Outros dias & Pausados**
+- 🌸 **Florescer Visual (Pétalas em Halftone)**: Cada hábito concluído acende uma pétala em uma flor geométrica interativa (`HalftoneBloom`), com botão **Desfazer** rápido em toast
+- 🔥 **Sistema de Ofensivas (Streaks)**: Contadores dinâmicos, recorde pessoal, proteção em modo férias e reversão limpa ao desmarcar no mesmo dia
 - 🔄 **Ciclo de Reset Diário Inteligente**: Zera automaticamente o progresso a cada novo dia mantendo suas ofensivas intactas
-- 🎨 **Categorias, Cores e Ícones Customizados**: Organize por Saúde, Estudos, Mente, Treino, Foco ou Lazer com cores vibrantes
-- ⏰ **Lembretes Diários (Notificações Locais)**: Agende horários específicos para receber notificações no celular
-- 📳 **Feedback Tátil Háptico**: Vibrações táteis sutis e satisfatórias ao interagir, pontuar e concluir metas
-- 📊 **Heatmap de Constância (Estilo GitHub)**: Grade visual dos últimos 28 dias para acompanhar a evolução da sua disciplina
-- 🏆 **Histórico & Conquistas**: Estatísticas completas com taxa de conclusão, recordes e rotinas realizadas
-- ⏱️ **Timer de Foco Integrado**: Cronômetro com presets (5, 10, 15 e 25 min) e aviso sonoro ao finalizar
+- ⏱️ **Timer de Foco com Anel Pontilhado**: Cronômetro com anel circular de progresso pontilhado, aura solar, presets (5, 10, 15 e 25 min), controles `-10s/+10s` e som zen ao finalizar
 - ✍️ **Diário de Reflexões**: Registre anotações diárias vinculadas a cada hábito
-- 🔐 **Proteção Biométrica**: Desbloqueio com Face ID / impressão digital via `expo-local-authentication`
-- ☁️ **Sincronização em Nuvem (MongoDB Atlas)**: Backup automático e suporte multi-usuário com arquitetura offline-first
-- 👤 **Perfil do Usuário**: Personalize nome, foto de perfil, e-mail e bio
-- ⚙️ **Configurações & Temas**: Alterne fluidamente entre tema claro e escuro com Glassmorphism
+- 📊 **Insights & Índice de Constância**: Pontuação de constância (de 0 a 10), dimensões expansíveis com medidores de 10 pontos (`TenDotMeter`), heatmap de 28 dias e medalhas de conquistas
+- 🌱 **Onboarding Interativo**: Escolha hábitos iniciais em chips que abrem pétalas em tempo real antes de começar
+- ⏰ **Lembretes Diários & Feedback Háptico**: Notificações locais agendadas e vibrações sutis ao interagir e concluir metas
+- 🔐 **Proteção Biométrica & Backup JSON**: Desbloqueio com Face ID / digital (`expo-local-authentication`) e exportação/restauração local
+- ☁️ **Sincronização em Nuvem (MongoDB Atlas)**: Arquitetura offline-first com merge seguro por `updatedAt`, autenticação opcional por Bearer Token, CORS configurável e rate limit
+- ⚙️ **Temas Claro & Escuro (Solar Bloom)**: Paleta editorial alabastro, branco, preto obsidiana e brilho solar terracota (`#E85D22`)
 
 ## 🛠️ Tecnologias Utilizadas
 
@@ -25,12 +23,11 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 - **React 19 & TypeScript** - Tipagem estática e componentes modernos
 - **Expo Router** - Roteamento declarativo baseado em arquivos
 - **Zustand & AsyncStorage** - Gerenciamento de estado e persistência local offline-first
-- **Node.js, Express 5 & MongoDB Atlas** - API REST para persistência e backup em nuvem
-- **Expo Blur & LinearGradient** - Efeitos visuais modernos de Glassmorphism e gradientes suaves
-- **Expo Notifications & Local Authentication** - Lembretes locais agendados e autenticação biométrica
-- **Expo Haptics & LinearGradient** - Feedback tátil e gradientes suaves
-- **React Native Draggable FlatList, Reanimated & Gesture Handler** - Reorganização fluida de hábitos por arrastar e soltar
-- **Jest & jest-expo** - Testes unitários automatizados para regras de negócio e streaks
+- **Node.js, Express 5 & MongoDB Atlas** - API REST com autenticação Bearer opcional, CORS configurável, rate limiting e merge por `updatedAt`
+- **React Native SVG & @expo-google-fonts/inter** - Ilustrações orgânicas em halftone (`HalftoneBloom`, `DottedProgressRing`) e tipografia geométrica `Inter`
+- **Expo Notifications, Haptics & Local Authentication** - Lembretes agendados, feedback tátil e bloqueio biométrico
+- **React Native Draggable FlatList, Reanimated & Gesture Handler** - Reorganização fluida de hábitos e micro-interações
+- **Jest & jest-expo** - Testes unitários automatizados para streaks, modo férias, reversão diária e sincronização
 
 ## 📋 Pré-requisitos
 
@@ -52,38 +49,60 @@ cd florescer
 npm install
 ```
 
-3. **Configure as Variáveis de Ambiente (MongoDB Atlas)**
-Copie o arquivo de exemplo e insira suas credenciais seguras:
+3. **Configure as Variáveis de Ambiente**
+Copie o arquivo de exemplo e preencha os valores desejados (`MONGODB_URI`, `CORS_ORIGIN`, `API_SECRET_TOKEN`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_TOKEN`):
 ```bash
 cp .env.example .env
 ```
 *(Nota: O arquivo `.env` já está no `.gitignore` e nunca será enviado para o GitHub).*
 
-4. **Inicie o servidor de sincronização em nuvem**
+4. **Inicie o servidor de sincronização em nuvem (opcional)**
 ```bash
 npm run server
 ```
 
 5. **Execute o aplicativo**
 ```bash
-npx expo start
+npx expo start -c
 ```
 
-6. **Abra no dispositivo**
+6. **Execute os testes unitários**
+```bash
+npx jest --watchAll=false
+```
+
+7. **Abra no dispositivo**
 - Pressione `w` para abrir na Web
 - Pressione `a` para abrir no emulador Android
 - Pressione `i` para abrir no simulador iOS
 - Ou use o Expo Go no seu celular para escanear o QR Code
 
+## 📦 Gerar APK & GitHub Releases
 
-## 🎨 Design System
+O projeto já está configurado para compilar o `.apk` automaticamente no GitHub Actions e publicá-lo em **Releases** (sem precisar instalar o Android SDK localmente):
 
-O aplicativo utiliza um design system consistente com:
+- **Via Tag Git (Automático):**
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+- **Manualmente no GitHub:** acesse **Actions → Build & Release Android APK → Run workflow**.
+- **Via EAS Build (opcional):**
+```bash
+cd florescer
+npm run build:apk
+```
 
-- **Cores**: Paleta adaptável para tema claro e escuro
-- **Glassmorphism**: Superfícies limpas e translúcidas (`GlassCard`, `LiquidBubble`, `Navbar`, `NewRoutineButton` e `Header`) compatíveis com iOS, Android, Web e Expo Go
-- **Tipografia**: Hierarquia clara de textos
-- **Navegação**: Barra flutuante em cápsula na parte inferior
+
+## 🎨 Design System — Solar Bloom
+
+O aplicativo utiliza um design system minimalista e orgânico inspirado em aplicativos de mindfulness:
+
+- **Paleta**: Fundo alabastro fosco (`#F2F2F2`), cartões brancos flutuantes (`#FFFFFF`), elementos ativos em preto obsidiana (`#090807`) e destaque solar terracota/âmbar (`#E85D22` / `#FFB067`), com modo escuro harmonizado
+- **Inversão Branco ↔ Obsidiana**: Cartões de hábitos, dimensões e filtros invertem de branco para preto obsidiana ao serem selecionados/expandidos
+- **Arte Halftone em SVG**: Componentes `HalftoneBloom`, `DottedProgressRing`, `TenDotMeter` e `MicroPetalBadge` em `components/BloomArtwork.tsx`
+- **Tipografia**: Família geométrica `Inter` com números tabulares para métricas e cronômetros
+- **Navegação**: Dock flutuante em cápsula obsidiana na parte inferior com indicador ativo branco e ponto solar laranja
 
 ## 👨‍💻 Autor
 
