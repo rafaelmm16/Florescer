@@ -67,6 +67,37 @@ jobs:
       - name: Configurar cache do Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      - name: Configurar mirror do Maven Central (Google) para evitar rate-limit no CI
+        shell: bash
+        run: |
+          mkdir -p "$HOME/.gradle/init.d"
+          cat <<'EOF' > "$HOME/.gradle/init.d/maven-mirror.gradle"
+          gradle.beforeSettings { settings ->
+            settings.pluginManagement {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                google()
+                mavenCentral()
+                gradlePluginPortal()
+              }
+            }
+          }
+          allprojects {
+            buildscript {
+              repositories {
+                maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+                google()
+                mavenCentral()
+              }
+            }
+            repositories {
+              maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
+              google()
+              mavenCentral()
+            }
+          }
+          EOF
+
       - name: Compilar APK de Release (Gradle)
         working-directory: florescer/android
         env:
@@ -75,19 +106,7 @@ jobs:
           # JDK 17 e 21 já estão instalados no runner; remove foojay-resolver-convention para evitar falha de resolução no Gradle 9
           sed -i '/foojay-resolver-convention/d' ../node_modules/@react-native/gradle-plugin/settings.gradle.kts || true
           chmod +x gradlew
-          for attempt in 1 2 3; do
-            echo "Tentativa $attempt/3 de compilação Gradle..."
-            EXTRA_FLAGS=""
-            if [ "$attempt" -gt 1 ]; then
-              EXTRA_FLAGS="--refresh-dependencies"
-            fi
-            if ./gradlew assembleRelease --no-daemon --stacktrace $EXTRA_FLAGS -Porg.gradle.java.installations.auto-detect=true -Porg.gradle.java.installations.auto-download=false; then
-              exit 0
-            fi
-            echo "Falha na tentativa $attempt. Aguardando 20s..."
-            sleep 20
-          done
-          exit 1
+          ./gradlew assembleRelease --no-daemon --refresh-dependencies --stacktrace -Porg.gradle.java.installations.auto-detect=true -Porg.gradle.java.installations.auto-download=false
 
       - name: Preparar arquivo APK para Release
         id: prepare_apk
