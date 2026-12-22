@@ -73,14 +73,9 @@ export async function playZenChime(): Promise<void> {
         osc.stop(now + idx * 0.04 + 1.3);
       });
     } else {
-      // On mobile native, we can safely invoke expo-av or audio feedback
-      try {
-        const { Audio } = require('expo-av');
-        // Configure audio mode
-        await Audio.setAudioModeAsync({
-          playsInSilentModeIOS: true,
-        });
-      } catch {}
+      // On mobile native, pair sound preference with subtle haptic feedback
+      const { triggerSuccessHaptic } = require('./haptics');
+      triggerSuccessHaptic();
     }
   } catch {}
 }
