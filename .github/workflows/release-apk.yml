@@ -64,13 +64,24 @@ jobs:
       - name: Gerar projeto nativo Android (Expo Prebuild)
         run: npx expo prebuild --platform android --clean --non-interactive
 
+      - name: Configurar cache do Gradle
+        uses: gradle/actions/setup-gradle@v4
+
       - name: Compilar APK de Release (Gradle)
         working-directory: florescer/android
         run: |
           # JDK 17 e 21 já estão instalados no runner; remove foojay-resolver-convention para evitar falha de resolução no Gradle 9
           sed -i '/foojay-resolver-convention/d' ../node_modules/@react-native/gradle-plugin/settings.gradle.kts || true
           chmod +x gradlew
-          ./gradlew assembleRelease --no-daemon --stacktrace -Porg.gradle.java.installations.auto-detect=true -Porg.gradle.java.installations.auto-download=false
+          for attempt in 1 2 3; do
+            echo "Tentativa $attempt/3 de compilação Gradle..."
+            if ./gradlew assembleRelease --no-daemon --stacktrace -Porg.gradle.java.installations.auto-detect=true -Porg.gradle.java.installations.auto-download=false; then
+              exit 0
+            fi
+            echo "Falha na tentativa $attempt (possível instabilidade do Gradle Plugin Portal). Aguardando 15s..."
+            sleep 15
+          done
+          exit 1
 
       - name: Preparar arquivo APK para Release
         id: prepare_apk
