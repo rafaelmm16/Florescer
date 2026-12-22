@@ -18,36 +18,58 @@ import * as ImagePicker from 'expo-image-picker';
 import { useTheme } from '../components/ThemeContext';
 import GlassCard from '../components/GlassCard';
 import GlassBackground from '../components/GlassBackground';
+import { HalftoneBloom, MicroPetalBadge } from '../components/BloomArtwork';
+import { fontFamily } from '../constants/typography';
 import { saveUserProfile, checkDatabaseHealth } from '../services/database';
+import { useRoutineStore } from '../store/useRoutineStore';
+import { triggerLightHaptic, triggerSuccessHaptic } from '../utils/haptics';
 
-const BOTANICAL_PRESETS = [
-  { icon: 'leaf', label: 'Broto', emoji: '🌱' },
-  { icon: 'rose', label: 'Flor', emoji: '🌸' },
-  { icon: 'sunny', label: 'Sol', emoji: '🌻' },
-  { icon: 'water', label: 'Orvalho', emoji: '💧' },
-  { icon: 'sparkles', label: 'Luz', emoji: '✨' },
+interface StarterHabit {
+  id: string;
+  name: string;
+  category: string;
+  color: string;
+  icon: string;
+  goal: number;
+}
+
+const STARTER_HABITS: StarterHabit[] = [
+  { id: 'meditate', name: 'Meditar 10 min', category: 'mindfulness', color: '#E85D22', icon: 'leaf-outline', goal: 1 },
+  { id: 'water', name: 'Beber 2L de água', category: 'health', color: '#0EA5E9', icon: 'water-outline', goal: 4 },
+  { id: 'read', name: 'Ler 15 páginas', category: 'study', color: '#8B5CF6', icon: 'book-outline', goal: 1 },
+  { id: 'walk', name: 'Caminhada diária', category: 'fitness', color: '#10B981', icon: 'walk-outline', goal: 1 },
+  { id: 'gratitude', name: 'Diário de gratidão', category: 'mindfulness', color: '#F59E0B', icon: 'sparkles-outline', goal: 1 },
+  { id: 'focus', name: 'Foco sem distrações', category: 'productivity', color: '#090807', icon: 'timer-outline', goal: 1 },
+  { id: 'stretch', name: 'Alongamento matinal', category: 'fitness', color: '#EC4899', icon: 'body-outline', goal: 1 },
+  { id: 'sleep', name: 'Dormir antes das 23h', category: 'health', color: '#6366F1', icon: 'moon-outline', goal: 1 },
 ];
 
 export default function SetupProfileScreen() {
   const router = useRouter();
   const { theme, isDark } = useTheme();
+  const { routines, loadRoutines, addRoutine } = useRoutineStore();
 
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [bio, setBio] = useState('');
   const [imageUri, setImageUri] = useState<string | null>(null);
-  const [selectedEmoji, setSelectedEmoji] = useState('🌱');
+  const [selectedHabits, setSelectedHabits] = useState<string[]>(['meditate', 'water', 'read']);
   const [isSaving, setIsSaving] = useState(false);
-  const [nameFocused, setNameFocused] = useState(false);
-  const [emailFocused, setEmailFocused] = useState(false);
-  const [bioFocused, setBioFocused] = useState(false);
   const [dbStatus, setDbStatus] = useState<{ connected: boolean; cluster?: string }>({
     connected: false,
   });
 
   useEffect(() => {
     checkDatabaseHealth().then(setDbStatus);
+    loadRoutines();
   }, []);
+
+  const toggleStarterHabit = (id: string) => {
+    triggerLightHaptic();
+    setSelectedHabits((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  };
 
   const handlePickImage = async () => {
     try {
@@ -74,27 +96,40 @@ export default function SetupProfileScreen() {
 
     setIsSaving(true);
     try {
-      const profileData = {
+      await saveUserProfile({
         name: name.trim(),
         email: email.trim(),
         bio: bio.trim(),
         imageUri,
-      };
+      });
 
-      const result = await saveUserProfile(profileData);
-
-      if (result.syncedWithMongo) {
-        Alert.alert(
-          'Tudo Pronto! 🌱',
-          `Bem-vindo ao Florescer, ${name.trim()}! Seu perfil foi configurado e sincronizado com o MongoDB Atlas.`
-        );
-      } else {
-        Alert.alert(
-          'Tudo Pronto! 🌱',
-          `Bem-vindo ao Florescer, ${name.trim()}! Seu perfil foi salvo no seu dispositivo.`
-        );
+      // Seed chosen starter habits if they don't already exist
+      const existingNames = new Set(routines.map((r) => r.name.toLowerCase()));
+      const baseTime = Date.now();
+      for (let i = 0; i < selectedHabits.length; i++) {
+        const preset = STARTER_HABITS.find((h) => h.id === selectedHabits[i]);
+        if (preset && !existingNames.has(preset.name.toLowerCase())) {
+          await addRoutine({
+            id: `${baseTime + i}`,
+            name: preset.name,
+            days: [0, 1, 2, 3, 4, 5, 6],
+            goal: preset.goal,
+            progress: 0,
+            isCompleted: false,
+            streak: 0,
+            bestStreak: 0,
+            lastCompletedDate: null,
+            completedDates: [],
+            category: preset.category,
+            color: preset.color,
+            icon: preset.icon,
+            reminderTime: null,
+            notificationId: null,
+          });
+        }
       }
 
+      triggerSuccessHaptic();
       router.replace('/');
     } catch (error) {
       console.error('Error saving profile:', error);
@@ -104,9 +139,8 @@ export default function SetupProfileScreen() {
     }
   };
 
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const buttonTextColor = isDark ? '#090D14' : '#FFFFFF';
+  const primaryBtnBg = isDark ? '#F5F4F2' : '#090807';
+  const primaryBtnText = isDark ? '#090807' : '#FFFFFF';
 
   return (
     <GlassBackground>
@@ -116,295 +150,219 @@ export default function SetupProfileScreen() {
           showsVerticalScrollIndicator={false}
           keyboardShouldPersistTaps="handled"
         >
-          {/* Welcome Header */}
-          <View style={styles.header}>
+          {/* Floating Top Status Pill */}
+          <View style={styles.topRow}>
             <View
               style={[
-                styles.badge,
-                {
-                  backgroundColor: isDark ? 'rgba(56, 189, 248, 0.10)' : '#F1F5F9',
-                  borderColor: isDark ? 'rgba(56, 189, 248, 0.20)' : '#E2E8F0',
-                },
+                styles.statusPill,
+                { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
               ]}
             >
-              <Text style={[styles.badgeText, { color: isDark ? '#38BDF8' : '#0F172A' }]}>
-                BOAS-VINDAS AO FLORESCER 🌱
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: dbStatus.connected ? '#E85D22' : '#B2B0AE' },
+                ]}
+              />
+              <Text style={[styles.statusText, { color: theme.colors.onSurfaceVariant }]}>
+                {dbStatus.connected ? 'Nuvem ativa' : 'Modo local'}
               </Text>
             </View>
 
-            <Text style={[styles.title, { color: theme.colors.onSurface }]}>
-              Configure seu perfil
-            </Text>
+            <View
+              style={[
+                styles.statusPill,
+                { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
+              ]}
+            >
+              <View
+                style={[
+                  styles.statusDot,
+                  { backgroundColor: selectedHabits.length > 0 ? '#E85D22' : '#B2B0AE' },
+                ]}
+              />
+              <Text style={[styles.statusText, { color: theme.colors.onSurface }]}>
+                {selectedHabits.length} de {STARTER_HABITS.length} pétalas abertas
+              </Text>
+            </View>
+          </View>
 
+          {/* Centered Interactive Halftone Bloom */}
+          <View style={styles.bloomCenter}>
+            <HalftoneBloom
+              totalPetals={STARTER_HABITS.length}
+              openedPetals={selectedHabits.length}
+              size={146}
+              isDark={isDark}
+            />
+          </View>
+
+          {/* Editorial Title */}
+          <View style={styles.header}>
+            <Text style={[styles.title, { color: theme.colors.onSurface }]}>
+              Um passo para florescer todos os dias
+            </Text>
             <Text style={[styles.subtitle, { color: theme.colors.onSurfaceVariant }]}>
-              Defina como você deseja aparecer no aplicativo. Simples, rápido e local.
+              Personalize seu perfil e escolha os hábitos iniciais. Cada escolha abre uma pétala.
             </Text>
           </View>
 
-          {/* Avatar Card */}
-          <GlassCard borderRadius={18} style={styles.card}>
-            <View style={styles.avatarCardContent}>
-              <TouchableOpacity
-                onPress={handlePickImage}
-                activeOpacity={0.8}
-                style={styles.avatarTouchable}
-                accessibilityLabel="Escolher foto de perfil"
-              >
-                <View
+          {/* Starter Habit Pill Chips (White ↔ Obsidian Inversion) */}
+          <View style={styles.chipsWrap}>
+            {STARTER_HABITS.map((habit) => {
+              const isSelected = selectedHabits.includes(habit.id);
+              return (
+                <TouchableOpacity
+                  key={habit.id}
+                  onPress={() => toggleStarterHabit(habit.id)}
+                  activeOpacity={0.8}
                   style={[
-                    styles.avatarRing,
-                    {
-                      borderColor: isDark ? 'rgba(255, 255, 255, 0.12)' : '#E2E8F0',
-                      backgroundColor: isDark ? '#111622' : '#F1F5F9',
-                    },
+                    styles.habitChip,
+                    isSelected
+                      ? { backgroundColor: isDark ? '#F5F4F2' : '#090807' }
+                      : { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
+                  ]}
+                >
+                  <MicroPetalBadge active={isSelected} isDark={isDark} size={24} />
+                  <Text
+                    style={[
+                      styles.habitChipText,
+                      {
+                        color: isSelected
+                          ? isDark
+                            ? '#090807'
+                            : '#FFFFFF'
+                          : theme.colors.onSurface,
+                        fontFamily: isSelected ? fontFamily.medium : fontFamily.regular,
+                      },
+                    ]}
+                  >
+                    {habit.name}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+
+          {/* Profile Details Card */}
+          <GlassCard borderRadius={24} style={styles.card}>
+            <View style={styles.formCardContent}>
+              <View style={styles.avatarRow}>
+                <TouchableOpacity
+                  onPress={handlePickImage}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.avatarCircle,
+                    { backgroundColor: isDark ? '#201E1B' : '#F2F2F2' },
                   ]}
                 >
                   {imageUri ? (
                     <Image source={{ uri: imageUri }} style={styles.avatarImage} />
                   ) : (
-                    <Text style={styles.avatarEmoji}>{selectedEmoji}</Text>
+                    <Ionicons name="camera-outline" size={22} color={theme.colors.onSurfaceVariant} />
                   )}
+                </TouchableOpacity>
 
-                  <View
-                    style={[
-                      styles.cameraBadge,
-                      {
-                        backgroundColor: buttonBg,
-                        borderColor: isDark ? '#111622' : '#FFFFFF',
-                      },
-                    ]}
-                  >
-                    <Ionicons name="camera" size={13} color={buttonTextColor} />
-                  </View>
-                </View>
-              </TouchableOpacity>
-
-              <Text style={[styles.avatarHint, { color: theme.colors.onSurfaceVariant }]}>
-                Toque para escolher da galeria ou selecione um ícone:
-              </Text>
-
-              {/* Preset Icon Chips */}
-              <View style={styles.presetsRow}>
-                {BOTANICAL_PRESETS.map((preset) => {
-                  const isSelected = !imageUri && selectedEmoji === preset.emoji;
-                  return (
-                    <TouchableOpacity
-                      key={preset.emoji}
-                      onPress={() => {
-                        setImageUri(null);
-                        setSelectedEmoji(preset.emoji);
-                      }}
-                      activeOpacity={0.7}
-                      style={[
-                        styles.presetChip,
-                        {
-                          backgroundColor: isSelected
-                            ? isDark
-                              ? 'rgba(56, 189, 248, 0.12)'
-                              : 'rgba(15, 23, 42, 0.06)'
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.04)'
-                            : '#F8FAFC',
-                          borderColor: isSelected
-                            ? activeFocusBorder
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.08)'
-                            : '#E2E8F0',
-                        },
-                      ]}
-                    >
-                      <Text style={styles.presetEmoji}>{preset.emoji}</Text>
-                      <Text
-                        style={[
-                          styles.presetLabel,
-                          {
-                            color: isSelected ? theme.colors.onSurface : theme.colors.onSurfaceVariant,
-                            fontWeight: isSelected ? '700' : '500',
-                          },
-                        ]}
-                      >
-                        {preset.label}
-                      </Text>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </View>
-          </GlassCard>
-
-          {/* Form Fields Card */}
-          <GlassCard borderRadius={18} style={styles.card}>
-            <View style={styles.formCardContent}>
-              {/* Name Field */}
-              <View style={styles.fieldWrapper}>
-                <View style={styles.fieldLabelRow}>
-                  <Text style={[styles.fieldLabel, { color: theme.colors.onSurface }]}>
-                    Seu Nome *
+                <View style={{ flex: 1 }}>
+                  <Text style={[styles.avatarTitle, { color: theme.colors.onSurface }]}>
+                    Seu Perfil
                   </Text>
-                  <Text style={[styles.fieldRequired, { color: isDark ? '#38BDF8' : '#0F172A' }]}>
-                    Obrigatório
+                  <Text style={[styles.avatarHint, { color: theme.colors.onSurfaceVariant }]}>
+                    Toque no círculo para adicionar uma foto
                   </Text>
-                </View>
-                <View
-                  style={[
-                    styles.inputContainer,
-                    {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                      borderColor: nameFocused
-                        ? activeFocusBorder
-                        : isDark
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : '#E2E8F0',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="person-outline"
-                    size={18}
-                    color={nameFocused ? activeFocusBorder : theme.colors.placeholder}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    value={name}
-                    onChangeText={setName}
-                    placeholder="Como devemos te chamar? (ex: Rafael)"
-                    placeholderTextColor={theme.colors.placeholder}
-                    style={[styles.input, { color: theme.colors.onSurface }]}
-                    onFocus={() => setNameFocused(true)}
-                    onBlur={() => setNameFocused(false)}
-                    autoCapitalize="words"
-                    returnKeyType="next"
-                  />
                 </View>
               </View>
 
-              {/* Email Field */}
-              <View style={styles.fieldWrapper}>
-                <View style={styles.fieldLabelRow}>
-                  <Text style={[styles.fieldLabel, { color: theme.colors.onSurface }]}>
-                    E-mail
-                  </Text>
-                  <Text style={[styles.fieldOptional, { color: theme.colors.onSurfaceVariant }]}>
-                    Opcional
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.inputContainer,
-                    {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                      borderColor: emailFocused
-                        ? activeFocusBorder
-                        : isDark
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : '#E2E8F0',
-                    },
-                  ]}
-                >
-                  <Ionicons
-                    name="mail-outline"
-                    size={18}
-                    color={emailFocused ? activeFocusBorder : theme.colors.placeholder}
-                    style={styles.inputIcon}
-                  />
-                  <TextInput
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="seuemail@exemplo.com"
-                    placeholderTextColor={theme.colors.placeholder}
-                    style={[styles.input, { color: theme.colors.onSurface }]}
-                    onFocus={() => setEmailFocused(true)}
-                    onBlur={() => setEmailFocused(false)}
-                    keyboardType="email-address"
-                    autoCapitalize="none"
-                    returnKeyType="next"
-                  />
-                </View>
-              </View>
-
-              {/* Bio Field */}
-              <View style={styles.fieldWrapper}>
-                <View style={styles.fieldLabelRow}>
-                  <Text style={[styles.fieldLabel, { color: theme.colors.onSurface }]}>
-                    Frase de Inspiração
-                  </Text>
-                  <Text style={[styles.fieldOptional, { color: theme.colors.onSurfaceVariant }]}>
-                    Opcional
-                  </Text>
-                </View>
-                <View
-                  style={[
-                    styles.bioInputContainer,
-                    {
-                      backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                      borderColor: bioFocused
-                        ? activeFocusBorder
-                        : isDark
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : '#E2E8F0',
-                    },
-                  ]}
-                >
-                  <TextInput
-                    value={bio}
-                    onChangeText={setBio}
-                    placeholder="Uma frase para cultivar sua constância diária..."
-                    placeholderTextColor={theme.colors.placeholder}
-                    style={[styles.bioInput, { color: theme.colors.onSurface }]}
-                    onFocus={() => setBioFocused(true)}
-                    onBlur={() => setBioFocused(false)}
-                    multiline
-                    numberOfLines={2}
-                  />
-                </View>
-              </View>
-            </View>
-          </GlassCard>
-
-          {/* Database Connection Pill */}
-          <View style={styles.dbStatusWrapper}>
-            <View
-              style={[
-                styles.dbStatusPill,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                },
-              ]}
-            >
               <View
                 style={[
-                  styles.dbStatusDot,
-                  { backgroundColor: dbStatus.connected ? '#10B981' : '#F59E0B' },
+                  styles.inputContainer,
+                  { backgroundColor: isDark ? '#201E1B' : '#F5F5F4' },
                 ]}
-              />
-              <Text style={[styles.dbStatusText, { color: theme.colors.onSurfaceVariant }]}>
-                {dbStatus.connected
-                  ? 'Conectado ao MongoDB Atlas'
-                  : 'Modo Offline / Local-First'}
-              </Text>
-            </View>
-          </View>
+              >
+                <TextInput
+                  value={name}
+                  onChangeText={setName}
+                  placeholder="Como devemos te chamar? *"
+                  placeholderTextColor={theme.colors.placeholder}
+                  style={[styles.input, { color: theme.colors.onSurface }]}
+                  autoCapitalize="words"
+                  returnKeyType="next"
+                />
+              </View>
 
-          {/* Action Button */}
-          <TouchableOpacity
-            onPress={handleSaveAndStart}
-            disabled={isSaving}
-            activeOpacity={0.85}
-            style={[
-              styles.submitBtn,
-              { backgroundColor: buttonBg },
-              isSaving && { opacity: 0.6 },
-            ]}
-          >
-            {isSaving ? (
-              <ActivityIndicator color={buttonTextColor} size="small" />
-            ) : (
-              <Text style={[styles.submitBtnText, { color: buttonTextColor }]}>
-                Começar a Florescer 🌱
+              <View
+                style={[
+                  styles.inputContainer,
+                  { backgroundColor: isDark ? '#201E1B' : '#F5F5F4' },
+                ]}
+              >
+                <TextInput
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="E-mail (opcional, para sincronização)"
+                  placeholderTextColor={theme.colors.placeholder}
+                  style={[styles.input, { color: theme.colors.onSurface }]}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+
+              <View
+                style={[
+                  styles.bioContainer,
+                  { backgroundColor: isDark ? '#201E1B' : '#F5F5F4' },
+                ]}
+              >
+                <TextInput
+                  value={bio}
+                  onChangeText={setBio}
+                  placeholder="Sua frase de intenção (opcional)"
+                  placeholderTextColor={theme.colors.placeholder}
+                  style={[styles.bioInput, { color: theme.colors.onSurface }]}
+                  multiline
+                  numberOfLines={2}
+                />
+              </View>
+            </View>
+          </GlassCard>
+
+          {/* Bottom Dual-Pill Action Bar */}
+          <View style={styles.actionBar}>
+            <TouchableOpacity
+              onPress={() => {
+                triggerLightHaptic();
+                setSelectedHabits([]);
+              }}
+              activeOpacity={0.8}
+              style={[
+                styles.secondaryPill,
+                { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
+              ]}
+            >
+              <Text style={[styles.secondaryPillText, { color: theme.colors.onSurface }]}>
+                Limpar
               </Text>
-            )}
-          </TouchableOpacity>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleSaveAndStart}
+              disabled={isSaving}
+              activeOpacity={0.85}
+              style={[
+                styles.primaryPill,
+                { backgroundColor: primaryBtnBg },
+                isSaving && { opacity: 0.6 },
+              ]}
+            >
+              {isSaving ? (
+                <ActivityIndicator color={primaryBtnText} size="small" />
+              ) : (
+                <Text style={[styles.primaryPillText, { color: primaryBtnText }]}>
+                  Continuar
+                </Text>
+              )}
+            </TouchableOpacity>
+          </View>
         </ScrollView>
       </SafeAreaView>
     </GlassBackground>
@@ -416,204 +374,179 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: 20,
-    paddingTop: 16,
-    paddingBottom: 40,
+    paddingHorizontal: 22,
+    paddingTop: 14,
+    paddingBottom: 38,
+  },
+  topRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statusPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 9999,
+    gap: 7,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: { elevation: 1.5 },
+      web: { boxShadow: '0 2px 8px rgba(9, 8, 7, 0.05)' } as any,
+    }),
+  },
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+  },
+  statusText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+  },
+  bloomCenter: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginVertical: 10,
   },
   header: {
     marginBottom: 16,
   },
-  badge: {
-    alignSelf: 'flex-start',
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 8,
-    borderWidth: 1,
-    marginBottom: 10,
-  },
-  badgeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-  },
   title: {
+    fontFamily: fontFamily.medium,
     fontSize: 24,
-    fontWeight: '800',
-    letterSpacing: -0.4,
+    lineHeight: 30,
+    letterSpacing: -0.5,
     marginBottom: 6,
   },
   subtitle: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 19,
   },
-  card: {
-    marginBottom: 14,
-  },
-  avatarCardContent: {
-    alignItems: 'center',
-    padding: 20,
-  },
-  avatarTouchable: {
-    position: 'relative',
-    marginBottom: 12,
-  },
-  avatarRing: {
-    width: 86,
-    height: 86,
-    borderRadius: 43,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarImage: {
-    width: 82,
-    height: 82,
-    borderRadius: 41,
-  },
-  avatarEmoji: {
-    fontSize: 40,
-  },
-  cameraBadge: {
-    position: 'absolute',
-    bottom: -2,
-    right: -2,
-    width: 26,
-    height: 26,
-    borderRadius: 13,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  avatarHint: {
-    fontSize: 12,
-    textAlign: 'center',
-    marginBottom: 12,
-  },
-  presetsRow: {
+  chipsWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    justifyContent: 'center',
     gap: 8,
+    marginBottom: 20,
   },
-  presetChip: {
+  habitChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
+    paddingVertical: 8,
+    paddingLeft: 8,
+    paddingRight: 14,
+    borderRadius: 9999,
+    gap: 8,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 6,
+      },
+      android: { elevation: 1 },
+      web: { boxShadow: '0 2px 6px rgba(9, 8, 7, 0.04)' } as any,
+    }),
   },
-  presetEmoji: {
+  habitChipText: {
     fontSize: 13,
-    marginRight: 4,
   },
-  presetLabel: {
-    fontSize: 12,
+  card: {
+    marginBottom: 20,
   },
   formCardContent: {
     padding: 18,
-    gap: 14,
+    gap: 12,
   },
-  fieldWrapper: {
-    gap: 5,
-  },
-  fieldLabelRow: {
+  avatarRow: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 14,
+    marginBottom: 4,
   },
-  fieldLabel: {
+  avatarCircle: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'hidden',
+  },
+  avatarImage: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+  },
+  avatarTitle: {
+    fontFamily: fontFamily.medium,
+    fontSize: 15,
+  },
+  avatarHint: {
+    fontFamily: fontFamily.regular,
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.5,
-  },
-  fieldRequired: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  fieldOptional: {
-    fontSize: 11,
-    fontWeight: '500',
+    marginTop: 2,
   },
   inputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
+    borderRadius: 16,
+    paddingHorizontal: 14,
     height: 48,
-  },
-  inputIcon: {
-    marginRight: 8,
+    justifyContent: 'center',
   },
   input: {
-    flex: 1,
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     height: '100%',
     ...Platform.select({
       web: { outlineStyle: 'none' } as any,
     }),
   },
-  bioInputContainer: {
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 68,
+  bioContainer: {
+    borderRadius: 16,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    minHeight: 64,
   },
   bioInput: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
-    lineHeight: 18,
+    lineHeight: 19,
     textAlignVertical: 'top',
     ...Platform.select({
       web: { outlineStyle: 'none' } as any,
     }),
   },
-  dbStatusWrapper: {
-    alignItems: 'center',
-    marginBottom: 16,
-  },
-  dbStatusPill: {
+  actionBar: {
     flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 6,
+    gap: 10,
   },
-  dbStatusDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-  },
-  dbStatusText: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  submitBtn: {
-    borderRadius: 14,
+  secondaryPill: {
     paddingVertical: 16,
+    paddingHorizontal: 22,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
-    ...Platform.select({
-      ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.12,
-        shadowRadius: 6,
-      },
-      android: {
-        elevation: 3,
-      },
-      web: {
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.08)',
-      } as any,
-    }),
   },
-  submitBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
+  secondaryPillText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+  },
+  primaryPill: {
+    flex: 1,
+    paddingVertical: 16,
+    borderRadius: 9999,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  primaryPillText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
   },
 });

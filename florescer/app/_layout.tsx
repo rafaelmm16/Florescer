@@ -14,7 +14,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { ThemeProvider, useTheme } from '../components/ThemeContext';
 import Navbar from '../components/Navbar';
 import { AuthProvider } from '../components/AuthContext';
-import { useFonts } from 'expo-font';
+import {
+  useFonts,
+  Inter_400Regular,
+  Inter_500Medium,
+  Inter_600SemiBold,
+  Inter_700Bold,
+} from '@expo-google-fonts/inter';
 import * as SplashScreen from 'expo-splash-screen';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { isProfileConfigured } from '../services/database';
@@ -93,7 +99,7 @@ function MainLayout() {
     };
   }, [pathname]);
 
-  const currentBg = isDark ? '#090E17' : '#F8FAFC';
+  const currentBg = isDark ? '#090807' : '#F2F2F2';
 
   // Synchronize browser body/html background on Web
   useEffect(() => {
@@ -124,15 +130,15 @@ function MainLayout() {
             style={[
               styles.lockIconBox,
               {
-                backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : '#F0F9FF',
-                borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BAE6FD',
+                backgroundColor: isDark ? 'rgba(232, 93, 34, 0.14)' : '#FFFFFF',
+                borderColor: isDark ? 'rgba(232, 93, 34, 0.25)' : 'rgba(9, 8, 7, 0.06)',
               },
             ]}
           >
             <Ionicons
               name="finger-print"
-              size={48}
-              color={isDark ? '#38BDF8' : '#0284C7'}
+              size={44}
+              color="#E85D22"
             />
           </View>
           <Text style={[styles.lockTitle, { color: theme.colors.onSurface }]}>
@@ -145,7 +151,7 @@ function MainLayout() {
           <TouchableOpacity
             style={[
               styles.unlockBtn,
-              { backgroundColor: isDark ? '#38BDF8' : '#0F172A' },
+              { backgroundColor: isDark ? '#F5F4F2' : '#090807' },
             ]}
             onPress={handleUnlock}
             activeOpacity={0.85}
@@ -153,13 +159,13 @@ function MainLayout() {
             <Ionicons
               name="shield-checkmark"
               size={18}
-              color={isDark ? '#090D14' : '#FFFFFF'}
+              color={isDark ? '#090807' : '#FFFFFF'}
               style={{ marginRight: 8 }}
             />
             <Text
               style={[
                 styles.unlockBtnText,
-                { color: isDark ? '#090D14' : '#FFFFFF' },
+                { color: isDark ? '#090807' : '#FFFFFF' },
               ]}
             >
               Desbloquear com Biometria
@@ -189,6 +195,10 @@ function MainLayout() {
 
 export default function RootLayout() {
   const [fontsLoaded, fontError] = useFonts({
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
     'Lato-Regular': require('../assets/fonts/Lato-Regular.ttf'),
     'Lato-Bold': require('../assets/fonts/Lato-Bold.ttf'),
   });
@@ -255,9 +265,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 15,
+    paddingVertical: 16,
     paddingHorizontal: 24,
-    borderRadius: 14,
+    borderRadius: 9999,
     width: '100%',
   },
   unlockBtnText: {

@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import { Routine } from '../types/routine';
 import { getRoutines, saveRoutines } from '../utils/storage';
-import { calculateCompletionUpdate } from '../utils/streak';
+import { calculateCompletionUpdate, calculateUncompletionUpdate } from '../utils/streak';
 import { cancelRoutineReminder } from '../utils/notifications';
 
 interface RoutineStore {
@@ -25,7 +25,11 @@ export const useRoutineStore = create<RoutineStore>((set, get) => ({
   },
 
   addRoutine: async (routine) => {
-    const newRoutines = [...get().routines, routine];
+    const stamped: Routine = {
+      ...routine,
+      updatedAt: routine.updatedAt || new Date().toISOString(),
+    };
+    const newRoutines = [...get().routines, stamped];
     set({ routines: newRoutines });
     await saveRoutines(newRoutines);
   },
@@ -34,14 +38,25 @@ export const useRoutineStore = create<RoutineStore>((set, get) => ({
     const currentList = get().routines;
     const oldRoutine = currentList.find((r) => r.id === updatedRoutine.id);
 
-    let finalRoutine = { ...updatedRoutine };
+    let finalRoutine: Routine = {
+      ...updatedRoutine,
+      updatedAt: new Date().toISOString(),
+    };
 
-    // If routine was just completed (or reached goal)
+    // Routine just completed -> advance streak & record today
     if (finalRoutine.isCompleted && (!oldRoutine || !oldRoutine.isCompleted)) {
       const streakInfo = calculateCompletionUpdate(finalRoutine);
       finalRoutine = {
         ...finalRoutine,
         ...streakInfo,
+      };
+    }
+    // Routine unchecked on the same day -> cleanly revert today's completion
+    else if (!finalRoutine.isCompleted && oldRoutine?.isCompleted) {
+      const revertInfo = calculateUncompletionUpdate(oldRoutine);
+      finalRoutine = {
+        ...finalRoutine,
+        ...revertInfo,
       };
     }
 
@@ -69,4 +84,3 @@ export const useRoutineStore = create<RoutineStore>((set, get) => ({
     await saveRoutines(reordered);
   },
 }));
-

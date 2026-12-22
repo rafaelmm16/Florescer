@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, StyleSheet, Platform, StatusBar } from 'r
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { useTheme } from './ThemeContext';
+import { fontFamily } from '../constants/typography';
 
 interface HeaderProps {
   title: string;
@@ -22,12 +23,13 @@ export default function Header({ title, subtitle, showBack = false, onBack, righ
         {showBack && (
           <TouchableOpacity
             onPress={onBack || (() => router.back())}
-            activeOpacity={0.7}
+            activeOpacity={0.75}
             style={[
               styles.backButton,
               {
-                backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'rgba(0, 0, 0, 0.04)',
-                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
+                backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
               },
             ]}
             accessibilityLabel="Voltar"
@@ -72,7 +74,7 @@ export default function Header({ title, subtitle, showBack = false, onBack, righ
 
 const styles = StyleSheet.create({
   headerWrapper: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) + 12 : 12,
     paddingBottom: 14,
     zIndex: 10,
@@ -83,28 +85,40 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   backButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    borderWidth: 1,
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 14,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 2,
+      },
+      web: {
+        boxShadow: '0 2px 8px rgba(9, 8, 7, 0.06)',
+      } as any,
+    }),
   },
   titleContainer: {
     flex: 1,
     justifyContent: 'center',
   },
   subtitleText: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
-    fontWeight: '600',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.1,
     marginBottom: 2,
   },
   headerTitle: {
+    fontFamily: fontFamily.medium,
     fontSize: 24,
-    fontWeight: '800',
     letterSpacing: -0.5,
   },
   rightContainer: {
@@ -112,6 +126,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   placeholderRight: {
-    width: 38,
+    width: 42,
   },
 });

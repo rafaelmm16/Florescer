@@ -162,3 +162,36 @@ export function calculateCompletionUpdate(routine: Routine): {
     completedDates,
   };
 }
+
+/**
+ * Reverts today's completion from streak and history when a user unchecks a routine on the same day.
+ */
+export function calculateUncompletionUpdate(routine: Routine): {
+  streak: number;
+  bestStreak: number;
+  lastCompletedDate: string | null;
+  completedDates: string[];
+} {
+  const today = getTodayDateString();
+  const existingDates = Array.isArray(routine.completedDates) ? [...routine.completedDates] : [];
+  const hadToday = existingDates.includes(today) || routine.lastCompletedDate === today;
+
+  const completedDates = existingDates.filter((d) => d !== today).sort();
+  const lastCompletedDate =
+    completedDates.length > 0 ? completedDates[completedDates.length - 1] : null;
+
+  const currentStreak = routine.streak || 0;
+  const newStreak = hadToday ? Math.max(0, currentStreak - 1) : currentStreak;
+  const currentBest = routine.bestStreak || 0;
+  const bestStreak =
+    hadToday && currentBest === currentStreak && completedDates.length === 0
+      ? 0
+      : currentBest;
+
+  return {
+    streak: newStreak,
+    bestStreak,
+    lastCompletedDate,
+    completedDates,
+  };
+}

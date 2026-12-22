@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, FlatList, Text, TouchableOpacity, Share } from 'react-native';
+import { View, StyleSheet, FlatList, Text, TouchableOpacity, Share, Platform } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -9,10 +9,12 @@ import Header from '../components/Header';
 import { useTheme } from '../components/ThemeContext';
 import GlassCard from '../components/GlassCard';
 import GlassBackground from '../components/GlassBackground';
+import { HalftoneBloom, MicroPetalBadge, TenDotMeter } from '../components/BloomArtwork';
 import ConsistencyHeatmap from '../components/ConsistencyHeatmap';
 import AchievementsGrid from '../components/AchievementsGrid';
 import HabitNoteModal from '../components/HabitNoteModal';
 import { HABIT_CATEGORIES } from '../constants/categories';
+import { fontFamily } from '../constants/typography';
 import { triggerLightHaptic, triggerSuccessHaptic } from '../utils/haptics';
 import { getTodayDateString } from '../utils/streak';
 import { Routine } from '../types/routine';
@@ -22,6 +24,7 @@ export default function CompletedScreen() {
   const { routines, loadRoutines, updateRoutine, deleteRoutine } = useRoutineStore();
 
   const [expandedRoutines, setExpandedRoutines] = useState<Set<string>>(new Set());
+  const [expandedCategory, setExpandedCategory] = useState<string | null>(null);
   const [journalRoutine, setJournalRoutine] = useState<Routine | null>(null);
 
   const completedRoutines = routines.filter((r) => r.isCompleted);
@@ -38,7 +41,8 @@ export default function CompletedScreen() {
   );
 
   const totalCompletions = routines.reduce(
-    (acc, r) => acc + (Array.isArray(r.completedDates) ? r.completedDates.length : r.isCompleted ? 1 : 0),
+    (acc, r) =>
+      acc + (Array.isArray(r.completedDates) ? r.completedDates.length : r.isCompleted ? 1 : 0),
     0
   );
 
@@ -46,6 +50,14 @@ export default function CompletedScreen() {
     routines.length > 0
       ? Math.round((completedRoutines.length / routines.length) * 100)
       : 0;
+
+  // Consistency score out of 10 (Mindset score style)
+  const mindsetScore =
+    routines.length > 0
+      ? Math.min(10, Math.round(((completionRate / 10) * 0.75 + Math.min(highestStreak, 10) * 0.25) * 10) / 10)
+      : 0;
+
+  const bloomPetals4 = Math.min(4, Math.max(mindsetScore > 0 ? 1 : 0, Math.round((mindsetScore / 10) * 4)));
 
   const toggleExpand = (id: string) => {
     triggerLightHaptic();
@@ -81,59 +93,52 @@ export default function CompletedScreen() {
     triggerLightHaptic();
     try {
       await Share.share({
-        title: 'Minhas Conquistas no Florescer 🌱',
-        message: `🌱 Florescer | Meu Progresso de Hábitos:\n🔥 Recorde de Ofensiva: ${highestStreak} dias seguidos\n🎯 Total de Conclusões: ${totalCompletions}\n⚡ Taxa de Hoje: ${completionRate}%\n\nTransformando pequenos hábitos em grandes conquistas com o Florescer! ✨`,
+        title: 'Meus Insights no Florescer',
+        message: `Florescer | Pontuação de constância: ${mindsetScore.toFixed(1)} de 10\nRecorde de ofensiva: ${highestStreak} dias\nTotal de conclusões: ${totalCompletions}\nProgresso de hoje: ${completionRate}%`,
       });
       triggerSuccessHaptic();
     } catch {}
   };
 
-  // Distribution of habits by category
-  const categoryCounts = HABIT_CATEGORIES.map((cat) => ({
-    ...cat,
-    count: routines.filter((r) => r.category === cat.id).length,
-  })).filter((c) => c.count > 0);
+  // Category scores (out of 10) for expandable rows
+  const categoryScores = HABIT_CATEGORIES.map((cat) => {
+    const items = routines.filter((r) => r.category === cat.id);
+    const done = items.filter((r) => r.isCompleted).length;
+    const score = items.length > 0 ? Math.round((done / items.length) * 10) : 0;
+    return {
+      ...cat,
+      count: items.length,
+      done,
+      score,
+    };
+  }).filter((c) => c.count > 0);
 
   return (
     <GlassBackground>
       <SafeAreaView style={styles.safeArea}>
         <Header
-          title="Conquistas"
-          subtitle="Histórico & Desempenho"
+          title="Insights"
+          subtitle="Constância & Evolução"
           right={
-            <View style={styles.headerRightRow}>
-              <TouchableOpacity
-                onPress={handleShareAchievements}
-                style={[
-                  styles.shareBtn,
-                  {
-                    backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#F0F9FF',
-                    borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BAE6FD',
-                  },
-                ]}
-                accessibilityLabel="Compartilhar Conquistas"
-              >
-                <Ionicons
-                  name="share-social-outline"
-                  size={16}
-                  color={isDark ? '#38BDF8' : '#0284C7'}
-                />
-              </TouchableOpacity>
-
-              <View
-                style={[
-                  styles.badgePill,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                  },
-                ]}
-              >
-                <Text style={[styles.badgePillText, { color: isDark ? '#34D399' : '#059669' }]}>
-                  {completedRoutines.length} concluídas
-                </Text>
-              </View>
-            </View>
+            <TouchableOpacity
+              onPress={handleShareAchievements}
+              activeOpacity={0.75}
+              style={[
+                styles.circleShareBtn,
+                {
+                  backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                  borderWidth: isDark ? 1 : 0,
+                },
+              ]}
+              accessibilityLabel="Compartilhar resultados"
+            >
+              <Ionicons
+                name="share-outline"
+                size={18}
+                color={theme.colors.onSurface}
+              />
+            </TouchableOpacity>
           }
         />
 
@@ -155,87 +160,135 @@ export default function CompletedScreen() {
           showsVerticalScrollIndicator={false}
           ListHeaderComponent={
             <View>
-              {/* Minimalist 3-Stat Row */}
+              {/* Asymmetric Split Hero — Mindset Scores */}
+              <View style={styles.heroSplit}>
+                <View style={styles.heroLeft}>
+                  <Text style={[styles.heroCaption, { color: theme.colors.onSurface }]}>
+                    Índice de constância
+                  </Text>
+                  <Text style={[styles.heroScore, { color: theme.colors.onSurface }]}>
+                    {mindsetScore.toFixed(1)}
+                  </Text>
+                  <Text style={[styles.heroSub, { color: theme.colors.onSurfaceVariant }]}>
+                    de 10
+                  </Text>
+                </View>
+
+                <HalftoneBloom
+                  totalPetals={4}
+                  openedPetals={bloomPetals4}
+                  size={136}
+                  isDark={isDark}
+                />
+              </View>
+
+              {/* Compact 3-Metric Pills */}
               <View style={styles.statsRow}>
-                {/* Streak Record */}
-                <GlassCard borderRadius={16} style={styles.statCard}>
+                <GlassCard borderRadius={20} style={styles.statCard}>
                   <View style={styles.statContent}>
-                    <Text style={[styles.statValue, { color: isDark ? '#FB923C' : '#EA580C' }]}>
+                    <Text style={[styles.statValue, { color: '#E85D22' }]}>
                       {highestStreak}d
                     </Text>
                     <Text style={[styles.statLabel, { color: theme.colors.onSurfaceVariant }]}>
-                      Recorde 🔥
+                      Recorde
                     </Text>
                   </View>
                 </GlassCard>
 
-                {/* Total Completions */}
-                <GlassCard borderRadius={16} style={styles.statCard}>
+                <GlassCard borderRadius={20} style={styles.statCard}>
                   <View style={styles.statContent}>
                     <Text style={[styles.statValue, { color: theme.colors.onSurface }]}>
                       {totalCompletions}
                     </Text>
                     <Text style={[styles.statLabel, { color: theme.colors.onSurfaceVariant }]}>
-                      Feitos 🎯
+                      Conclusões
                     </Text>
                   </View>
                 </GlassCard>
 
-                {/* Today's Rate */}
-                <GlassCard borderRadius={16} style={styles.statCard}>
+                <GlassCard borderRadius={20} style={styles.statCard}>
                   <View style={styles.statContent}>
-                    <Text style={[styles.statValue, { color: isDark ? '#34D399' : '#059669' }]}>
+                    <Text style={[styles.statValue, { color: theme.colors.onSurface }]}>
                       {completionRate}%
                     </Text>
                     <Text style={[styles.statLabel, { color: theme.colors.onSurfaceVariant }]}>
-                      Hoje ⚡
+                      Hoje
                     </Text>
                   </View>
                 </GlassCard>
               </View>
 
+              {/* Expandable Category Score Rows (White ↔ Obsidian Inversion) */}
+              {categoryScores.length > 0 && (
+                <View style={styles.sectionBlock}>
+                  <Text style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
+                    Dimensões da Rotina
+                  </Text>
+                  <View style={styles.scoreList}>
+                    {categoryScores.map((cat) => {
+                      const isOpen = expandedCategory === cat.id;
+                      return (
+                        <TouchableOpacity
+                          key={cat.id}
+                          activeOpacity={0.85}
+                          onPress={() => {
+                            triggerLightHaptic();
+                            setExpandedCategory(isOpen ? null : cat.id);
+                          }}
+                        >
+                          <GlassCard borderRadius={24} inverted={isOpen}>
+                            <View style={styles.scoreRowInner}>
+                              <View style={styles.scoreRowTop}>
+                                <MicroPetalBadge active={isOpen || cat.score >= 7} isDark={isDark} size={28} />
+                                <Text
+                                  style={[
+                                    styles.scoreRowLabel,
+                                    { color: isOpen ? '#FFFFFF' : theme.colors.onSurface },
+                                  ]}
+                                  numberOfLines={1}
+                                >
+                                  {cat.name.split('&')[0].trim()}
+                                </Text>
+                                <TenDotMeter
+                                  ratio={cat.score / 10}
+                                  inverted={isOpen}
+                                  isDark={isDark}
+                                />
+                                <Text
+                                  style={[
+                                    styles.scoreRowNum,
+                                    { color: isOpen ? '#FFFFFF' : theme.colors.onSurface },
+                                  ]}
+                                >
+                                  {cat.score}
+                                </Text>
+                                <Ionicons
+                                  name={isOpen ? 'chevron-up' : 'chevron-down'}
+                                  size={15}
+                                  color={isOpen ? '#A8A6A2' : theme.colors.onSurfaceVariant}
+                                />
+                              </View>
+
+                              {isOpen && (
+                                <Text style={styles.scoreRowDesc}>
+                                  {cat.done} de {cat.count}{' '}
+                                  {cat.count === 1 ? 'hábito concluído' : 'hábitos concluídos'} hoje nesta dimensão. Manter consistência diária fortalece esse pilar.
+                                </Text>
+                              )}
+                            </View>
+                          </GlassCard>
+                        </TouchableOpacity>
+                      );
+                    })}
+                  </View>
+                </View>
+              )}
+
               {/* Consistency Heatmap */}
               <ConsistencyHeatmap routines={routines} />
 
-              {/* Achievements & Badges Grid */}
+              {/* Achievements Grid */}
               <AchievementsGrid routines={routines} />
-
-              {/* Habit Category Balance Breakdown */}
-              {categoryCounts.length > 0 && (
-                <View style={styles.categoryBalanceSection}>
-                  <Text style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
-                    Equilíbrio por Categoria
-                  </Text>
-                  <GlassCard borderRadius={16} style={styles.categoryCard}>
-                    <View style={styles.categoryGrid}>
-                      {categoryCounts.map((cat) => (
-                        <View
-                          key={cat.id}
-                          style={[
-                            styles.categoryChip,
-                            {
-                              backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                              borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                            },
-                          ]}
-                        >
-                          <View style={[styles.catIconCircle, { backgroundColor: cat.color + '22' }]}>
-                            <Ionicons name={cat.icon as any} size={13} color={cat.color} />
-                          </View>
-                          <Text style={[styles.catName, { color: theme.colors.onSurface }]}>
-                            {cat.name.split('&')[0].trim()}
-                          </Text>
-                          <View style={[styles.catCountBadge, { backgroundColor: cat.color + '25' }]}>
-                            <Text style={[styles.catCountText, { color: cat.color }]}>
-                              {cat.count}
-                            </Text>
-                          </View>
-                        </View>
-                      ))}
-                    </View>
-                  </GlassCard>
-                </View>
-              )}
 
               {completedRoutines.length > 0 && (
                 <Text style={[styles.sectionTitle, { color: theme.colors.onSurfaceVariant }]}>
@@ -246,28 +299,14 @@ export default function CompletedScreen() {
           }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <GlassCard borderRadius={18} style={styles.emptyCard}>
+              <GlassCard borderRadius={24} style={styles.emptyCard}>
                 <View style={styles.emptyCardContent}>
-                  <View
-                    style={[
-                      styles.emptyIconCircle,
-                      {
-                        backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9',
-                        borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                      },
-                    ]}
-                  >
-                    <Ionicons
-                      name="trophy-outline"
-                      size={28}
-                      color={theme.colors.onSurfaceVariant}
-                    />
-                  </View>
+                  <HalftoneBloom totalPetals={4} openedPetals={1} size={84} isDark={isDark} />
                   <Text style={[styles.emptyTitle, { color: theme.colors.onSurface }]}>
-                    Nenhuma conclusão hoje
+                    Nenhuma pétala aberta hoje
                   </Text>
                   <Text style={[styles.emptyText, { color: theme.colors.onSurfaceVariant }]}>
-                    Conclua seus hábitos na tela inicial para acompanhar a sua evolução aqui.
+                    Conclua seus hábitos na tela inicial para ver sua evolução aparecer aqui.
                   </Text>
                 </View>
               </GlassCard>
@@ -275,7 +314,6 @@ export default function CompletedScreen() {
           }
         />
 
-        {/* Note / Journal Modal for reflections on completed habits */}
         <HabitNoteModal
           visible={!!journalRoutine}
           routine={journalRoutine}
@@ -292,37 +330,58 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   list: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingTop: 4,
-    paddingBottom: 120,
+    paddingBottom: 126,
   },
-  headerRightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  shareBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 10,
-    borderWidth: 1,
+  circleShareBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      web: { boxShadow: '0 2px 8px rgba(9, 8, 7, 0.06)' } as any,
+    }),
   },
-  badgePill: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
+  heroSplit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 10,
+    paddingHorizontal: 4,
+    marginBottom: 14,
   },
-  badgePillText: {
-    fontSize: 12,
-    fontWeight: '700',
+  heroLeft: {
+    flex: 1,
+  },
+  heroCaption: {
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    marginBottom: 2,
+  },
+  heroScore: {
+    fontFamily: fontFamily.medium,
+    fontSize: 56,
+    lineHeight: 62,
+    letterSpacing: -1.8,
+    fontVariant: ['tabular-nums'],
+  },
+  heroSub: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
   },
   statsRow: {
     flexDirection: 'row',
     gap: 10,
-    marginBottom: 14,
+    marginBottom: 20,
   },
   statCard: {
     flex: 1,
@@ -333,65 +392,61 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
   },
   statValue: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+    fontFamily: fontFamily.medium,
+    fontSize: 20,
+    letterSpacing: -0.4,
     marginBottom: 2,
+    fontVariant: ['tabular-nums'],
   },
   statLabel: {
-    fontSize: 11,
-    fontWeight: '600',
-  },
-  categoryBalanceSection: {
-    marginBottom: 14,
-  },
-  categoryCard: {
-    padding: 12,
-  },
-  categoryGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-  },
-  categoryChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 9,
-    paddingVertical: 6,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 6,
-  },
-  catIconCircle: {
-    width: 20,
-    height: 20,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  catName: {
+    fontFamily: fontFamily.regular,
     fontSize: 12,
-    fontWeight: '600',
   },
-  catCountBadge: {
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 6,
-  },
-  catCountText: {
-    fontSize: 11,
-    fontWeight: '700',
+  sectionBlock: {
+    marginBottom: 18,
   },
   sectionTitle: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    letterSpacing: 0.2,
     marginBottom: 10,
-    marginTop: 6,
+    marginTop: 4,
+  },
+  scoreList: {
+    gap: 8,
+  },
+  scoreRowInner: {
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+  },
+  scoreRowTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  scoreRowLabel: {
+    flex: 1,
+    fontFamily: fontFamily.medium,
+    fontSize: 14,
+    letterSpacing: -0.1,
+  },
+  scoreRowNum: {
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    width: 20,
+    textAlign: 'right',
+    fontVariant: ['tabular-nums'],
+  },
+  scoreRowDesc: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 19,
+    color: '#A8A6A2',
+    marginTop: 12,
+    paddingLeft: 38,
   },
   emptyContainer: {
-    marginTop: 16,
+    marginTop: 12,
     alignItems: 'center',
   },
   emptyCard: {
@@ -399,25 +454,18 @@ const styles = StyleSheet.create({
   },
   emptyCardContent: {
     alignItems: 'center',
-    paddingVertical: 32,
+    paddingVertical: 28,
     paddingHorizontal: 20,
   },
-  emptyIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 18,
-    borderWidth: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 14,
-  },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+    fontFamily: fontFamily.medium,
+    fontSize: 17,
+    marginTop: 10,
     marginBottom: 6,
     textAlign: 'center',
   },
   emptyText: {
+    fontFamily: fontFamily.regular,
     fontSize: 13,
     textAlign: 'center',
     lineHeight: 19,

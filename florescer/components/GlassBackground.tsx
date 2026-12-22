@@ -11,15 +11,15 @@ export default function GlassBackground({ children }: GlassBackgroundProps) {
 
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      {/* Ambient subtle top glow for depth without visual noise */}
+      {/* Whisper-subtle warm solar ambient glow */}
       <View
         pointerEvents="none"
         style={[
           styles.ambientGlow,
           {
             backgroundColor: isDark
-              ? 'rgba(56, 189, 248, 0.04)'
-              : 'rgba(15, 23, 42, 0.02)',
+              ? 'rgba(232, 93, 34, 0.06)'
+              : 'rgba(255, 176, 103, 0.08)',
           },
         ]}
       />
@@ -36,11 +36,11 @@ const styles = StyleSheet.create({
   },
   ambientGlow: {
     position: 'absolute',
-    top: -120,
-    left: '10%',
-    right: '10%',
-    height: 280,
-    borderRadius: 140,
+    top: -110,
+    left: '15%',
+    right: '15%',
+    height: 240,
+    borderRadius: 120,
     ...Platform.select({
       web: {
         filter: 'blur(90px)',

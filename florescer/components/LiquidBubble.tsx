@@ -1,10 +1,5 @@
 import React from 'react';
 import { View, StyleSheet, ViewStyle, StyleProp, Platform } from 'react-native';
-import {
-  LiquidGlassView,
-  isLiquidGlassSupported,
-  type LiquidGlassViewProps,
-} from '@callstack/liquid-glass';
 import { useTheme } from './ThemeContext';
 
 export interface LiquidBubbleProps {
@@ -13,7 +8,7 @@ export interface LiquidBubbleProps {
   style?: StyleProp<ViewStyle>;
   colorTheme?: 'turquoise' | 'cyan' | 'violet' | 'neutral' | 'smoked' | 'emerald';
   interactive?: boolean;
-  effect?: LiquidGlassViewProps['effect'];
+  effect?: 'clear' | 'regular' | 'none';
   intensity?: number; // backwards compatibility
 }
 
@@ -22,8 +17,6 @@ export default function LiquidBubble({
   size = 52,
   style,
   colorTheme = 'turquoise',
-  interactive = true,
-  effect = 'clear',
 }: LiquidBubbleProps) {
   const { theme, isDark } = useTheme();
 
@@ -48,25 +41,22 @@ export default function LiquidBubble({
   };
 
   return (
-    <LiquidGlassView
-      interactive={interactive}
-      effect={effect}
-      colorScheme={isDark ? 'dark' : 'light'}
-      tintColor={getTintColor()}
+    <View
       style={[
         styles.bubbleContainer,
+        isDark ? styles.fallbackDark : styles.fallbackLight,
         {
           width: size,
           height: size,
           borderRadius: radius,
+          backgroundColor: getTintColor(),
           shadowColor: isDark ? '#00F2FE' : theme.colors.shadow,
         },
-        !isLiquidGlassSupported && (isDark ? styles.fallbackDark : styles.fallbackLight),
         style,
       ]}
     >
       <View style={styles.centerContent}>{children}</View>
-    </LiquidGlassView>
+    </View>
   );
 }
 

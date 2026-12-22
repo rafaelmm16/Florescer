@@ -3,6 +3,7 @@ import { View, StyleSheet, Text } from 'react-native';
 import { Routine } from '../types/routine';
 import { useTheme } from './ThemeContext';
 import GlassCard from './GlassCard';
+import { fontFamily } from '../constants/typography';
 import { getFormattedDate } from '../utils/streak';
 
 interface ConsistencyHeatmapProps {
@@ -14,7 +15,6 @@ const DAYS_TO_SHOW = 28; // 4 weeks
 export default function ConsistencyHeatmap({ routines }: ConsistencyHeatmapProps) {
   const { theme, isDark } = useTheme();
 
-  // 1. Gather all completion dates
   const completionCountMap: { [date: string]: number } = {};
 
   routines.forEach((routine) => {
@@ -28,7 +28,6 @@ export default function ConsistencyHeatmap({ routines }: ConsistencyHeatmapProps
     }
   });
 
-  // 2. Generate dates for the last 28 days
   const today = new Date();
   const daysList: { dateStr: string; dayLabel: number; count: number }[] = [];
 
@@ -43,61 +42,56 @@ export default function ConsistencyHeatmap({ routines }: ConsistencyHeatmapProps
     });
   }
 
+  // Solar-Orange & Obsidian intensity ramp
   const getCellColor = (count: number) => {
     if (count === 0) {
-      return isDark ? 'rgba(255, 255, 255, 0.04)' : '#F1F5F9';
+      return isDark ? '#22201D' : '#F2F2F2';
     }
     if (count === 1) {
-      return isDark ? 'rgba(52, 211, 153, 0.40)' : '#A7F3D0';
+      return isDark ? 'rgba(255, 176, 103, 0.35)' : '#FFE2C7';
     }
     if (count === 2) {
-      return isDark ? 'rgba(52, 211, 153, 0.70)' : '#34D399';
+      return '#E85D22';
     }
-    return isDark ? '#34D399' : '#059669';
+    return isDark ? '#F5F4F2' : '#090807';
+  };
+
+  const getTextColor = (count: number) => {
+    if (count === 0) return isDark ? '#6E6B66' : '#7A7772';
+    if (count === 1) return isDark ? '#FFD8B5' : '#50261F';
+    if (count === 2) return '#FFFFFF';
+    return isDark ? '#090807' : '#FFFFFF';
   };
 
   const totalActiveDays = Object.keys(completionCountMap).length;
 
   return (
     <View style={styles.container}>
-      <GlassCard borderRadius={18} style={styles.card}>
+      <GlassCard borderRadius={24} style={styles.card}>
         <View style={styles.cardContent}>
-          {/* Header */}
           <View style={styles.headerRow}>
             <Text style={[styles.title, { color: theme.colors.onSurface }]}>
-              Constância (Últimos 28 Dias)
+              Constância · 28 dias
             </Text>
             <Text style={[styles.subtext, { color: theme.colors.onSurfaceVariant }]}>
               {totalActiveDays} {totalActiveDays === 1 ? 'dia ativo' : 'dias ativos'}
             </Text>
           </View>
 
-          {/* Grid */}
           <View style={styles.gridContainer}>
             {daysList.map((item) => {
               const bg = getCellColor(item.count);
               return (
                 <View
                   key={item.dateStr}
-                  style={[
-                    styles.cell,
-                    {
-                      backgroundColor: bg,
-                      borderColor: item.count > 0 ? bg : isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0',
-                    },
-                  ]}
+                  style={[styles.cell, { backgroundColor: bg }]}
                 >
                   <Text
                     style={[
                       styles.cellText,
                       {
-                        color:
-                          item.count > 1
-                            ? '#FFFFFF'
-                            : isDark
-                            ? 'rgba(255, 255, 255, 0.5)'
-                            : '#64748B',
-                        fontWeight: item.count > 0 ? '700' : '400',
+                        color: getTextColor(item.count),
+                        fontFamily: item.count > 0 ? fontFamily.semiBold : fontFamily.regular,
                       },
                     ]}
                   >
@@ -108,13 +102,12 @@ export default function ConsistencyHeatmap({ routines }: ConsistencyHeatmapProps
             })}
           </View>
 
-          {/* Minimalist Legend */}
           <View style={styles.legendRow}>
             <Text style={[styles.legendLabel, { color: theme.colors.onSurfaceVariant }]}>Menos</Text>
-            <View style={[styles.legendDot, { backgroundColor: isDark ? 'rgba(255,255,255,0.05)' : '#F1F5F9' }]} />
-            <View style={[styles.legendDot, { backgroundColor: isDark ? 'rgba(52, 211, 153, 0.40)' : '#A7F3D0' }]} />
-            <View style={[styles.legendDot, { backgroundColor: isDark ? 'rgba(52, 211, 153, 0.70)' : '#34D399' }]} />
-            <View style={[styles.legendDot, { backgroundColor: isDark ? '#34D399' : '#059669' }]} />
+            <View style={[styles.legendDot, { backgroundColor: isDark ? '#22201D' : '#F2F2F2' }]} />
+            <View style={[styles.legendDot, { backgroundColor: '#FFE2C7' }]} />
+            <View style={[styles.legendDot, { backgroundColor: '#E85D22' }]} />
+            <View style={[styles.legendDot, { backgroundColor: isDark ? '#F5F4F2' : '#090807' }]} />
             <Text style={[styles.legendLabel, { color: theme.colors.onSurfaceVariant }]}>Mais</Text>
           </View>
         </View>
@@ -131,7 +124,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   cardContent: {
-    padding: 16,
+    padding: 18,
   },
   headerRow: {
     flexDirection: 'row',
@@ -140,13 +133,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   title: {
+    fontFamily: fontFamily.medium,
     fontSize: 14,
-    fontWeight: '700',
     letterSpacing: -0.2,
   },
   subtext: {
+    fontFamily: fontFamily.regular,
     fontSize: 12,
-    fontWeight: '500',
   },
   gridContainer: {
     flexDirection: 'row',
@@ -157,28 +150,28 @@ const styles = StyleSheet.create({
   cell: {
     width: '12%',
     aspectRatio: 1,
-    borderRadius: 7,
-    borderWidth: 1,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   cellText: {
     fontSize: 10,
+    fontVariant: ['tabular-nums'],
   },
   legendRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'flex-end',
     gap: 5,
-    marginTop: 12,
+    marginTop: 14,
   },
   legendDot: {
-    width: 10,
-    height: 10,
-    borderRadius: 3,
+    width: 9,
+    height: 9,
+    borderRadius: 4.5,
   },
   legendLabel: {
+    fontFamily: fontFamily.regular,
     fontSize: 10,
-    fontWeight: '500',
   },
 });

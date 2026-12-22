@@ -12,22 +12,25 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 - 📳 **Feedback Tátil Háptico**: Vibrações táteis sutis e satisfatórias ao interagir, pontuar e concluir metas
 - 📊 **Heatmap de Constância (Estilo GitHub)**: Grade visual dos últimos 28 dias para acompanhar a evolução da sua disciplina
 - 🏆 **Histórico & Conquistas**: Estatísticas completas com taxa de conclusão, recordes e rotinas realizadas
+- ⏱️ **Timer de Foco Integrado**: Cronômetro com presets (5, 10, 15 e 25 min) e aviso sonoro ao finalizar
+- ✍️ **Diário de Reflexões**: Registre anotações diárias vinculadas a cada hábito
+- 🔐 **Proteção Biométrica**: Desbloqueio com Face ID / impressão digital via `expo-local-authentication`
 - ☁️ **Sincronização em Nuvem (MongoDB Atlas)**: Backup automático e suporte multi-usuário com arquitetura offline-first
 - 👤 **Perfil do Usuário**: Personalize nome, foto de perfil, e-mail e bio
 - ⚙️ **Configurações & Temas**: Alterne fluidamente entre tema claro e escuro com Glassmorphism
 
 ## 🛠️ Tecnologias Utilizadas
 
-- **React Native & Expo SDK 58** - Framework mobile de alta performance
-- **TypeScript** - Tipagem estática e segura
+- **React Native 0.88 & Expo SDK 58** - Framework mobile multiplataforma (iOS, Android e Web)
+- **React 19 & TypeScript** - Tipagem estática e componentes modernos
 - **Expo Router** - Roteamento declarativo baseado em arquivos
 - **Zustand & AsyncStorage** - Gerenciamento de estado e persistência local offline-first
-- **Node.js, Express & MongoDB Atlas** - API REST para persistência e backup em nuvem
-- **Expo Notifications** - Sistema de agendamento de lembretes locais
-- **Expo Haptics** - Feedback tátil para interações do usuário
-- **Liquid Glass & LinearGradient** - Efeitos visuais modernos de Glassmorphism
-- **React Native Draggable FlatList** - Reorganização fluida de hábitos por arrastar e soltar
-- **Jest & @react-native/jest-preset** - Testes unitários automatizados para regras de negócio e streaks
+- **Node.js, Express 5 & MongoDB Atlas** - API REST para persistência e backup em nuvem
+- **Expo Blur & LinearGradient** - Efeitos visuais modernos de Glassmorphism e gradientes suaves
+- **Expo Notifications & Local Authentication** - Lembretes locais agendados e autenticação biométrica
+- **Expo Haptics & LinearGradient** - Feedback tátil e gradientes suaves
+- **React Native Draggable FlatList, Reanimated & Gesture Handler** - Reorganização fluida de hábitos por arrastar e soltar
+- **Jest & jest-expo** - Testes unitários automatizados para regras de negócio e streaks
 
 ## 📋 Pré-requisitos
 
@@ -67,10 +70,10 @@ npx expo start
 ```
 
 6. **Abra no dispositivo**
-- Use o aplicativo Expo Go no seu celular para escanear o QR Code
-- Ou pressione `a` para abrir no emulador Android
-- Ou pressione `i` para abrir no emulador iOS
-- Ou pressione `w` para abrir na Web
+- Pressione `w` para abrir na Web
+- Pressione `a` para abrir no emulador Android
+- Pressione `i` para abrir no simulador iOS
+- Ou use o Expo Go no seu celular para escanear o QR Code
 
 
 ## 🎨 Design System
@@ -78,9 +81,9 @@ npx expo start
 O aplicativo utiliza um design system consistente com:
 
 - **Cores**: Paleta adaptável para tema claro e escuro
+- **Glassmorphism**: Superfícies limpas e translúcidas (`GlassCard`, `LiquidBubble`, `Navbar`, `NewRoutineButton` e `Header`) compatíveis com iOS, Android, Web e Expo Go
 - **Tipografia**: Hierarquia clara de textos
-- **Componentes**: Interface baseada em Material Design
-- **Navegação**: Sistema de abas na parte inferior
+- **Navegação**: Barra flutuante em cápsula na parte inferior
 
 ## 👨‍💻 Autor
 

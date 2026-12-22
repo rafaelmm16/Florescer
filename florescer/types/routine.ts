@@ -16,4 +16,5 @@ export interface Routine {
   notificationId?: string | null;
   isPaused?: boolean;
   notes?: { id: string; date: string; text: string }[];
-}
+  updatedAt?: string;
+}

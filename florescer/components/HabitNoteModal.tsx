@@ -4,8 +4,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Routine } from '../types/routine';
 import { useTheme } from './ThemeContext';
 import GlassCard from './GlassCard';
-import { getTodayDateString } from '../utils/streak';
-import { triggerSuccessHaptic, triggerLightHaptic } from '../utils/haptics';
+import { fontFamily } from '../constants/typography';
+import { triggerSuccessHaptic } from '../utils/haptics';
 
 interface HabitNoteModalProps {
   visible: boolean;
@@ -35,39 +35,39 @@ export default function HabitNoteModal({
     onClose();
   };
 
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const buttonTextColor = isDark ? '#090D14' : '#FFFFFF';
+  const buttonBg = isDark ? '#F5F4F2' : '#090807';
+  const buttonTextColor = isDark ? '#090807' : '#FFFFFF';
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <GlassCard borderRadius={22} style={styles.modalCard}>
+        <GlassCard borderRadius={26} style={styles.modalCard}>
           <View style={styles.modalContent}>
-            {/* Header */}
             <View style={styles.headerRow}>
-              <View>
+              <View style={{ flex: 1, paddingRight: 12 }}>
                 <Text style={[styles.modalTitle, { color: theme.colors.onSurface }]}>
-                  Diário do Hábito ✍️
+                  Diário de Reflexão
                 </Text>
                 <Text style={[styles.routineName, { color: theme.colors.onSurfaceVariant }]}>
                   {routine.name}
                 </Text>
               </View>
 
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Ionicons name="close" size={20} color={theme.colors.onSurfaceVariant} />
+              <TouchableOpacity
+                onPress={onClose}
+                style={[
+                  styles.closeBtn,
+                  { backgroundColor: isDark ? '#22201D' : '#F2F2F2' },
+                ]}
+              >
+                <Ionicons name="close" size={18} color={theme.colors.onSurface} />
               </TouchableOpacity>
             </View>
 
-            {/* Input for new note */}
             <View
               style={[
                 styles.inputBox,
-                {
-                  backgroundColor: isDark ? 'rgba(255, 255, 255, 0.04)' : '#F8FAFC',
-                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                },
+                { backgroundColor: isDark ? '#201E1B' : '#F5F5F4' },
               ]}
             >
               <TextInput
@@ -87,13 +87,14 @@ export default function HabitNoteModal({
               style={[
                 styles.saveBtn,
                 { backgroundColor: buttonBg },
-                !text.trim() && { opacity: 0.5 },
+                !text.trim() && { opacity: 0.45 },
               ]}
             >
-              <Text style={[styles.saveBtnText, { color: buttonTextColor }]}>Adicionar Reflexão</Text>
+              <Text style={[styles.saveBtnText, { color: buttonTextColor }]}>
+                Salvar Reflexão
+              </Text>
             </TouchableOpacity>
 
-            {/* Historical Notes */}
             {notesList.length > 0 && (
               <View style={styles.historySection}>
                 <Text style={[styles.historyTitle, { color: theme.colors.onSurfaceVariant }]}>
@@ -108,13 +109,10 @@ export default function HabitNoteModal({
                         key={item.id}
                         style={[
                           styles.noteItem,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.03)' : '#F8FAFC',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#E2E8F0',
-                          },
+                          { backgroundColor: isDark ? '#201E1B' : '#F5F5F4' },
                         ]}
                       >
-                        <Text style={[styles.noteDate, { color: theme.colors.onSurfaceVariant }]}>
+                        <Text style={[styles.noteDate, { color: '#E85D22' }]}>
                           {item.date}
                         </Text>
                         <Text style={[styles.noteText, { color: theme.colors.onSurface }]}>
@@ -135,10 +133,10 @@ export default function HabitNoteModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(9, 8, 7, 0.55)',
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    padding: 22,
   },
   modalCard: {
     width: '100%',
@@ -152,28 +150,33 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   modalTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    letterSpacing: -0.2,
+    fontFamily: fontFamily.medium,
+    fontSize: 19,
+    letterSpacing: -0.3,
   },
   routineName: {
-    fontSize: 12,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
     marginTop: 2,
   },
   closeBtn: {
-    padding: 4,
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   inputBox: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 12,
-    minHeight: 76,
-    marginBottom: 12,
+    borderRadius: 18,
+    padding: 14,
+    minHeight: 84,
+    marginBottom: 14,
   },
   input: {
+    fontFamily: fontFamily.regular,
     fontSize: 14,
     lineHeight: 20,
     textAlignVertical: 'top',
@@ -183,42 +186,40 @@ const styles = StyleSheet.create({
     }),
   },
   saveBtn: {
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderRadius: 9999,
+    paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 16,
   },
   saveBtnText: {
+    fontFamily: fontFamily.medium,
     fontSize: 14,
-    fontWeight: '700',
   },
   historySection: {
     marginTop: 4,
   },
   historyTitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.6,
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
     marginBottom: 8,
   },
   historyScroll: {
     maxHeight: 160,
   },
   noteItem: {
-    padding: 10,
-    borderRadius: 10,
-    borderWidth: 1,
-    marginBottom: 6,
+    padding: 12,
+    borderRadius: 16,
+    marginBottom: 8,
   },
   noteDate: {
-    fontSize: 10,
-    fontWeight: '700',
-    marginBottom: 2,
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+    marginBottom: 3,
   },
   noteText: {
+    fontFamily: fontFamily.regular,
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });

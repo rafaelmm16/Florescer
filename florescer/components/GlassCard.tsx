@@ -7,6 +7,7 @@ export interface GlassCardProps {
   style?: StyleProp<ViewStyle>;
   borderRadius?: number;
   variant?: 'card' | 'capsule' | 'bubble';
+  inverted?: boolean;
   interactive?: boolean;
   effect?: string;
   tintColor?: string;
@@ -18,13 +19,30 @@ export interface GlassCardProps {
 export default function GlassCard({
   children,
   style,
-  borderRadius = 18,
+  borderRadius = 24,
   variant = 'card',
+  inverted = false,
 }: GlassCardProps) {
-  const { theme, isDark } = useTheme();
+  const { isDark } = useTheme();
 
   const computedRadius =
-    variant === 'capsule' ? 32 : variant === 'bubble' ? 999 : borderRadius;
+    variant === 'capsule' ? 9999 : variant === 'bubble' ? 9999 : borderRadius;
+
+  const surfaceBg = inverted
+    ? isDark
+      ? '#1F1D1A'
+      : '#090807'
+    : isDark
+    ? '#161513'
+    : '#FFFFFF';
+
+  const borderColor = inverted
+    ? isDark
+      ? 'rgba(232, 93, 34, 0.25)'
+      : 'transparent'
+    : isDark
+    ? 'rgba(255, 255, 255, 0.06)'
+    : 'transparent';
 
   return (
     <View
@@ -32,10 +50,11 @@ export default function GlassCard({
         styles.baseCard,
         {
           borderRadius: computedRadius,
-          backgroundColor: isDark ? '#111622' : '#FFFFFF',
-          borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
+          backgroundColor: surfaceBg,
+          borderColor,
+          borderWidth: isDark ? 1 : 0,
         },
-        isDark ? styles.darkShadow : styles.lightShadow,
+        inverted ? styles.invertedShadow : isDark ? styles.darkShadow : styles.lightShadow,
         style,
       ]}
     >
@@ -50,7 +69,6 @@ const styles = StyleSheet.create({
   baseCard: {
     position: 'relative',
     overflow: 'hidden',
-    borderWidth: 1,
   },
   innerContent: {
     position: 'relative',
@@ -59,16 +77,16 @@ const styles = StyleSheet.create({
   lightShadow: {
     ...Platform.select({
       ios: {
-        shadowColor: '#0F172A',
-        shadowOffset: { width: 0, height: 1 },
-        shadowOpacity: 0.04,
-        shadowRadius: 6,
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.045,
+        shadowRadius: 10,
       },
       android: {
         elevation: 1.5,
       },
       web: {
-        boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04), 0 1px 2px rgba(15, 23, 42, 0.02)',
+        boxShadow: '0 2px 10px rgba(9, 8, 7, 0.045)',
       } as any,
     }),
   },
@@ -76,15 +94,31 @@ const styles = StyleSheet.create({
     ...Platform.select({
       ios: {
         shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 2 },
+        shadowOffset: { width: 0, height: 4 },
         shadowOpacity: 0.35,
-        shadowRadius: 8,
+        shadowRadius: 12,
       },
       android: {
         elevation: 2,
       },
       web: {
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.35)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.35)',
+      } as any,
+    }),
+  },
+  invertedShadow: {
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.18,
+        shadowRadius: 20,
+      },
+      android: {
+        elevation: 5,
+      },
+      web: {
+        boxShadow: '0 8px 24px rgba(9, 8, 7, 0.18)',
       } as any,
     }),
   },

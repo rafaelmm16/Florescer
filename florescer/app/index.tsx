@@ -1,5 +1,5 @@
-import React, { useState, useCallback } from 'react';
-import { View, StyleSheet, Text, TouchableOpacity, ScrollView } from 'react-native';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import { View, StyleSheet, Text, TouchableOpacity, ScrollView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -12,7 +12,9 @@ import { useTheme } from '../components/ThemeContext';
 import NewRoutineButton from '../components/NewRoutineButton';
 import GlassCard from '../components/GlassCard';
 import GlassBackground from '../components/GlassBackground';
+import { HalftoneBloom } from '../components/BloomArtwork';
 import { HABIT_CATEGORIES } from '../constants/categories';
+import { fontFamily } from '../constants/typography';
 import HabitTimerModal from '../components/HabitTimerModal';
 import HabitNoteModal from '../components/HabitNoteModal';
 import { triggerLightHaptic } from '../utils/haptics';
@@ -25,11 +27,22 @@ export default function HomeScreen() {
   const { routines, loadRoutines, updateRoutine, deleteRoutine, reorderRoutines } = useRoutineStore();
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [showOtherDays, setShowOtherDays] = useState<boolean>(false);
   const [expandedRoutines, setExpandedRoutines] = useState<Set<string>>(new Set());
+
+  // Undo toast state
+  const [undoToast, setUndoToast] = useState<{ routine: Routine; prevProgress: number } | null>(null);
+  const undoTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Modals state
   const [timerRoutine, setTimerRoutine] = useState<Routine | null>(null);
   const [journalRoutine, setJournalRoutine] = useState<Routine | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    };
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
@@ -37,9 +50,16 @@ export default function HomeScreen() {
     }, [])
   );
 
-  const activeRoutines = routines.filter((r) => !r.isCompleted && !r.isPaused);
-  const pausedRoutines = routines.filter((r) => r.isPaused);
-  const completedCount = routines.filter((r) => r.isCompleted).length;
+  const todayDayOfWeek = new Date().getDay();
+  const isScheduledToday = (r: Routine) =>
+    !Array.isArray(r.days) || r.days.length === 0 || r.days.includes(todayDayOfWeek);
+
+  const todayRoutines = routines.filter((r) => !r.isPaused && isScheduledToday(r));
+  const activeRoutines = todayRoutines.filter((r) => !r.isCompleted);
+  const otherOrPausedRoutines = routines.filter(
+    (r) => !r.isCompleted && (r.isPaused || !isScheduledToday(r))
+  );
+  const completedCount = todayRoutines.filter((r) => r.isCompleted).length;
 
   const filteredRoutines = activeRoutines.filter((r) => {
     if (selectedCategory === 'all') return true;
@@ -59,7 +79,30 @@ export default function HomeScreen() {
   };
 
   const handleUpdateRoutine = async (updatedRoutine: Routine) => {
+    const prev = routines.find((r) => r.id === updatedRoutine.id);
     await updateRoutine(updatedRoutine);
+
+    // Show undo toast when a routine transitions to completed
+    if (updatedRoutine.isCompleted && prev && !prev.isCompleted) {
+      if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+      setUndoToast({ routine: updatedRoutine, prevProgress: prev.progress });
+      undoTimerRef.current = setTimeout(() => {
+        setUndoToast(null);
+      }, 4200);
+    }
+  };
+
+  const handleUndoComplete = async () => {
+    if (!undoToast) return;
+    triggerLightHaptic();
+    if (undoTimerRef.current) clearTimeout(undoTimerRef.current);
+    const { routine, prevProgress } = undoToast;
+    setUndoToast(null);
+    await updateRoutine({
+      ...routine,
+      progress: prevProgress,
+      isCompleted: false,
+    });
   };
 
   const handleDeleteRoutine = async (id: string) => {
@@ -129,121 +172,84 @@ export default function HomeScreen() {
 
   const formattedDate = today.charAt(0).toUpperCase() + today.slice(1);
   const maxStreak = Math.max(0, ...routines.map((r) => r.streak || 0));
+  const totalTodayCount = todayRoutines.length;
+  const totalPetals = Math.max(6, Math.min(12, totalTodayCount || 8));
+  const openedPetals =
+    totalTodayCount > 0
+      ? Math.round((completedCount / totalTodayCount) * totalPetals)
+      : 0;
   const progressPercent =
-    routines.length > 0 ? Math.round((completedCount / routines.length) * 100) : 0;
-
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
+    totalTodayCount > 0 ? Math.round((completedCount / totalTodayCount) * 100) : 0;
 
   return (
     <GlassBackground>
       <SafeAreaView style={styles.safeArea}>
         <Header
-          title="Meus Hábitos"
+          title="Florescer"
           subtitle={formattedDate}
           right={
-            <View style={styles.headerBadgesRow}>
-              {maxStreak > 0 && (
-                <View
-                  style={[
-                    styles.streakBadge,
-                    {
-                      backgroundColor: isDark ? 'rgba(249, 115, 22, 0.12)' : '#FFF7ED',
-                      borderColor: isDark ? 'rgba(249, 115, 22, 0.25)' : '#FFEDD5',
-                    },
-                  ]}
-                >
-                  <Text style={styles.streakBadgeText}>🔥 {maxStreak}d</Text>
-                </View>
-              )}
-
+            <View
+              style={[
+                styles.petalStatusPill,
+                {
+                  backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                  borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                  borderWidth: isDark ? 1 : 0,
+                },
+              ]}
+            >
               <View
                 style={[
-                  styles.countBadge,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                  },
+                  styles.petalStatusDot,
+                  { backgroundColor: completedCount > 0 ? '#E85D22' : '#B2B0AE' },
                 ]}
-              >
-                <Text style={[styles.countBadgeText, { color: theme.colors.onSurfaceVariant }]}>
-                  {activeRoutines.length} ativas
-                </Text>
-              </View>
+              />
+              <Text style={[styles.petalStatusText, { color: theme.colors.onSurface }]}>
+                {completedCount} de {totalTodayCount} pétalas
+              </Text>
             </View>
           }
         />
 
-        {/* Minimalist Overview Stats Banner */}
+        {/* Hero Bloom Overview — Asymmetric Editorial Split */}
         {routines.length > 0 && (
-          <View style={styles.statsWrapper}>
-            <GlassCard borderRadius={18} style={styles.statsCard}>
-              <View style={styles.statsContent}>
-                <View style={styles.statsGrid}>
-                  <View style={styles.statCol}>
-                    <Text style={[styles.statNum, { color: theme.colors.onSurface }]}>
-                      {activeRoutines.length}
-                    </Text>
-                    <Text style={[styles.statText, { color: theme.colors.onSurfaceVariant }]}>
-                      Pendentes
-                    </Text>
-                  </View>
-
-                  <View
-                    style={[
-                      styles.statDivider,
-                      { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9' },
-                    ]}
-                  />
-
-                  <View style={styles.statCol}>
-                    <Text style={[styles.statNum, { color: isDark ? '#34D399' : '#059669' }]}>
-                      {completedCount}
-                    </Text>
-                    <Text style={[styles.statText, { color: theme.colors.onSurfaceVariant }]}>
-                      Feitas
+          <View style={styles.heroWrapper}>
+            <View style={styles.heroSplit}>
+              <View style={styles.heroLeft}>
+                <Text style={[styles.heroCaption, { color: theme.colors.onSurface }]}>
+                  Ritmo de hoje
+                </Text>
+                <Text style={[styles.heroMetric, { color: theme.colors.onSurface }]}>
+                  {progressPercent}%
+                </Text>
+                <Text style={[styles.heroSubcaption, { color: theme.colors.onSurfaceVariant }]}>
+                  {activeRoutines.length === 0
+                    ? 'Todas as pétalas abertas'
+                    : `${activeRoutines.length} ${activeRoutines.length === 1 ? 'hábito restante' : 'hábitos restantes'}`}
+                </Text>
+                {maxStreak > 0 && (
+                  <View style={styles.heroStreakRow}>
+                    <View style={styles.heroStreakDot} />
+                    <Text style={[styles.heroStreakText, { color: theme.colors.onSurfaceVariant }]}>
+                      Ofensiva de {maxStreak} {maxStreak === 1 ? 'dia' : 'dias'}
                     </Text>
                   </View>
-
-                  <View
-                    style={[
-                      styles.statDivider,
-                      { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#F1F5F9' },
-                    ]}
-                  />
-
-                  <View style={styles.statCol}>
-                    <Text style={[styles.statNum, { color: theme.colors.onSurface }]}>
-                      {progressPercent}%
-                    </Text>
-                    <Text style={[styles.statText, { color: theme.colors.onSurfaceVariant }]}>
-                      Progresso
-                    </Text>
-                  </View>
-                </View>
-
-                {/* Minimalist Progress Line */}
-                <View
-                  style={[
-                    styles.progressTrack,
-                    { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9' },
-                  ]}
-                >
-                  <View
-                    style={[
-                      styles.progressFill,
-                      {
-                        width: `${progressPercent}%`,
-                        backgroundColor: isDark ? '#38BDF8' : '#0F172A',
-                      },
-                    ]}
-                  />
-                </View>
+                )}
               </View>
-            </GlassCard>
+
+              <View style={styles.heroRight}>
+                <HalftoneBloom
+                  totalPetals={totalPetals}
+                  openedPetals={openedPetals}
+                  size={128}
+                  isDark={isDark}
+                />
+              </View>
+            </View>
           </View>
         )}
 
-        {/* Category Horizontal Filter Pills */}
+        {/* Full-Pill Category Filter Chips (White ↔ Obsidian Inversion) */}
         {routines.length > 0 && (
           <View style={styles.categoryFilterWrapper}>
             <ScrollView
@@ -251,43 +257,36 @@ export default function HomeScreen() {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.categoryFilterScroll}
             >
-              {/* "Todos" Option */}
               <TouchableOpacity
                 onPress={() => {
                   triggerLightHaptic();
                   setSelectedCategory('all');
                 }}
-                activeOpacity={0.7}
+                activeOpacity={0.8}
                 style={[
                   styles.filterChip,
-                  {
-                    backgroundColor: selectedCategory === 'all'
-                      ? isDark
-                        ? '#38BDF8'
-                        : '#0F172A'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.05)'
-                      : '#FFFFFF',
-                    borderColor: selectedCategory === 'all'
-                      ? isDark
-                        ? '#38BDF8'
-                        : '#0F172A'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : '#E2E8F0',
-                  },
+                  selectedCategory === 'all'
+                    ? { backgroundColor: isDark ? '#F5F4F2' : '#090807' }
+                    : {
+                        backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                        borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
+                        borderWidth: isDark ? 1 : 0,
+                      },
                 ]}
               >
+                {selectedCategory === 'all' && <View style={styles.chipActiveDot} />}
                 <Text
                   style={[
                     styles.filterChipText,
                     {
-                      color: selectedCategory === 'all'
-                        ? isDark
-                          ? '#090D14'
-                          : '#FFFFFF'
-                        : theme.colors.onSurfaceVariant,
-                      fontWeight: selectedCategory === 'all' ? '700' : '500',
+                      color:
+                        selectedCategory === 'all'
+                          ? isDark
+                            ? '#090807'
+                            : '#FFFFFF'
+                          : theme.colors.onSurface,
+                      fontFamily:
+                        selectedCategory === 'all' ? fontFamily.medium : fontFamily.regular,
                     },
                   ]}
                 >
@@ -295,7 +294,6 @@ export default function HomeScreen() {
                 </Text>
               </TouchableOpacity>
 
-              {/* Categories */}
               {HABIT_CATEGORIES.map((cat) => {
                 const count = activeRoutines.filter((r) => r.category === cat.id).length;
                 const isSelected = selectedCategory === cat.id;
@@ -307,37 +305,29 @@ export default function HomeScreen() {
                       triggerLightHaptic();
                       setSelectedCategory(cat.id);
                     }}
-                    activeOpacity={0.7}
+                    activeOpacity={0.8}
                     style={[
                       styles.filterChip,
-                      {
-                        backgroundColor: isSelected
-                          ? isDark
-                            ? '#38BDF8'
-                            : '#0F172A'
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.05)'
-                          : '#FFFFFF',
-                        borderColor: isSelected
-                          ? isDark
-                            ? '#38BDF8'
-                            : '#0F172A'
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : '#E2E8F0',
-                      },
+                      isSelected
+                        ? { backgroundColor: isDark ? '#F5F4F2' : '#090807' }
+                        : {
+                            backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                            borderColor: isDark ? 'rgba(255, 255, 255, 0.06)' : 'transparent',
+                            borderWidth: isDark ? 1 : 0,
+                          },
                     ]}
                   >
+                    {isSelected && <View style={styles.chipActiveDot} />}
                     <Text
                       style={[
                         styles.filterChipText,
                         {
                           color: isSelected
                             ? isDark
-                              ? '#090D14'
+                              ? '#090807'
                               : '#FFFFFF'
-                            : theme.colors.onSurfaceVariant,
-                          fontWeight: isSelected ? '700' : '500',
+                            : theme.colors.onSurface,
+                          fontFamily: isSelected ? fontFamily.medium : fontFamily.regular,
                         },
                       ]}
                     >
@@ -357,101 +347,116 @@ export default function HomeScreen() {
           onDragEnd={handleDragEnd}
           contentContainerStyle={styles.list}
           showsVerticalScrollIndicator={false}
+          ListFooterComponent={
+            otherOrPausedRoutines.length > 0 ? (
+              <View style={styles.otherSection}>
+                <TouchableOpacity
+                  onPress={() => {
+                    triggerLightHaptic();
+                    setShowOtherDays((prev) => !prev);
+                  }}
+                  activeOpacity={0.75}
+                  style={styles.otherHeader}
+                >
+                  <Text style={[styles.otherTitle, { color: theme.colors.onSurfaceVariant }]}>
+                    Outros dias & Pausados ({otherOrPausedRoutines.length})
+                  </Text>
+                  <Ionicons
+                    name={showOtherDays ? 'chevron-up' : 'chevron-down'}
+                    size={16}
+                    color={theme.colors.onSurfaceVariant}
+                  />
+                </TouchableOpacity>
+
+                {showOtherDays &&
+                  otherOrPausedRoutines.map((item, idx) => (
+                    <RoutineItem
+                      key={item.id}
+                      routine={item}
+                      onUpdate={handleUpdateRoutine}
+                      onDelete={handleDeleteRoutine}
+                      onOpenTimer={(r) => setTimerRoutine(r)}
+                      onOpenJournal={(r) => setJournalRoutine(r)}
+                      isExpanded={expandedRoutines.has(item.id)}
+                      onExpandToggle={() => toggleExpandRoutine(item.id)}
+                      index={idx}
+                    />
+                  ))}
+              </View>
+            ) : undefined
+          }
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <GlassCard borderRadius={20} style={styles.emptyCard}>
+              <GlassCard borderRadius={26} style={styles.emptyCard}>
                 <View style={styles.emptyCardContent}>
+                  <View style={styles.emptyBloomWrap}>
+                    <HalftoneBloom
+                      totalPetals={12}
+                      openedPetals={routines.length > 0 && selectedCategory === 'all' ? 12 : 4}
+                      size={116}
+                      isDark={isDark}
+                    />
+                  </View>
+
                   {routines.length > 0 ? (
                     <>
-                      <View
-                        style={[
-                          styles.emptyIconBox,
-                          {
-                            backgroundColor: isDark ? 'rgba(52, 211, 153, 0.12)' : '#ECFDF5',
-                            borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : '#A7F3D0',
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name="checkmark"
-                          size={28}
-                          color={isDark ? '#34D399' : '#059669'}
-                        />
-                      </View>
-
                       <Text style={[styles.emptyTitle, { color: theme.colors.onSurface }]}>
                         {selectedCategory !== 'all'
                           ? 'Nenhum hábito nesta categoria'
-                          : 'Tudo pronto por hoje!'}
+                          : 'Todas as pétalas abertas hoje'}
                       </Text>
                       <Text style={[styles.emptyText, { color: theme.colors.onSurfaceVariant }]}>
                         {selectedCategory !== 'all'
                           ? 'Mude o filtro ou crie um novo hábito para esta categoria.'
-                          : 'Todos os seus hábitos de hoje foram concluídos. Continue consistente amanhã!'}
+                          : 'Você concluiu todos os seus hábitos de hoje. Aproveite a sensação de equilíbrio.'}
                       </Text>
 
                       <TouchableOpacity
-                        onPress={() => (selectedCategory !== 'all' ? setSelectedCategory('all') : router.push('/completed'))}
-                        activeOpacity={0.8}
+                        onPress={() =>
+                          selectedCategory !== 'all'
+                            ? setSelectedCategory('all')
+                            : router.push('/completed')
+                        }
+                        activeOpacity={0.85}
                         style={[
                           styles.emptyButton,
-                          {
-                            backgroundColor: isDark ? '#34D399' : '#0F172A',
-                          },
+                          { backgroundColor: isDark ? '#F5F4F2' : '#090807' },
                         ]}
                       >
                         <Text
                           style={[
                             styles.emptyButtonText,
-                            { color: isDark ? '#090D14' : '#FFFFFF' },
+                            { color: isDark ? '#090807' : '#FFFFFF' },
                           ]}
                         >
-                          {selectedCategory !== 'all' ? 'Ver Todos os Hábitos' : 'Ver Histórico'}
+                          {selectedCategory !== 'all' ? 'Ver Todos' : 'Ver Insights'}
                         </Text>
                       </TouchableOpacity>
                     </>
                   ) : (
                     <>
-                      <View
-                        style={[
-                          styles.emptyIconBox,
-                          {
-                            backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#F0F9FF',
-                            borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BAE6FD',
-                          },
-                        ]}
-                      >
-                        <Ionicons
-                          name="leaf-outline"
-                          size={28}
-                          color={isDark ? '#38BDF8' : '#0284C7'}
-                        />
-                      </View>
-
                       <Text style={[styles.emptyTitle, { color: theme.colors.onSurface }]}>
-                        Nenhum hábito ainda
+                        Comece a florescer
                       </Text>
                       <Text style={[styles.emptyText, { color: theme.colors.onSurfaceVariant }]}>
-                        Crie seu primeiro hábito para começar a transformar sua rotina.
+                        Cada hábito concluído abre uma pétala. Crie seu primeiro ritual diário.
                       </Text>
 
                       <TouchableOpacity
                         onPress={() => router.push('/new')}
-                        activeOpacity={0.8}
+                        activeOpacity={0.85}
                         style={[
                           styles.emptyButton,
-                          {
-                            backgroundColor: isDark ? '#38BDF8' : '#0F172A',
-                          },
+                          { backgroundColor: isDark ? '#F5F4F2' : '#090807' },
                         ]}
                       >
                         <Text
                           style={[
                             styles.emptyButtonText,
-                            { color: isDark ? '#090D14' : '#FFFFFF' },
+                            { color: isDark ? '#090807' : '#FFFFFF' },
                           ]}
                         >
-                          + Criar Hábito
+                          Criar primeiro hábito
                         </Text>
                       </TouchableOpacity>
                     </>
@@ -462,9 +467,22 @@ export default function HomeScreen() {
           }
         />
 
+        {undoToast && (
+          <View style={styles.toastWrapper} pointerEvents="box-none">
+            <View style={styles.toastCapsule}>
+              <View style={styles.toastDot} />
+              <Text style={styles.toastText} numberOfLines={1}>
+                Pétala aberta · {undoToast.routine.name}
+              </Text>
+              <TouchableOpacity onPress={handleUndoComplete} activeOpacity={0.8} style={styles.toastUndoBtn}>
+                <Text style={styles.toastUndoText}>Desfazer</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
+
         <NewRoutineButton />
 
-        {/* Timer Modal */}
         <HabitTimerModal
           visible={!!timerRoutine}
           routine={timerRoutine}
@@ -472,7 +490,6 @@ export default function HomeScreen() {
           onTimerComplete={handleTimerComplete}
         />
 
-        {/* Micro-Journaling Modal */}
         <HabitNoteModal
           visible={!!journalRoutine}
           routine={journalRoutine}
@@ -489,99 +506,133 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   list: {
-    paddingHorizontal: 20,
+    paddingHorizontal: 22,
     paddingTop: 4,
-    paddingBottom: 130,
+    paddingBottom: 132,
   },
-  headerBadgesRow: {
+  petalStatusPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 9999,
+    gap: 7,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.05,
+        shadowRadius: 8,
+      },
+      android: {
+        elevation: 1.5,
+      },
+      web: {
+        boxShadow: '0 2px 8px rgba(9, 8, 7, 0.05)',
+      } as any,
+    }),
   },
-  streakBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
+  petalStatusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
-  streakBadgeText: {
+  petalStatusText: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
-    fontWeight: '700',
-    color: '#EA580C',
   },
-  countBadge: {
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
+  heroWrapper: {
+    paddingHorizontal: 24,
+    paddingTop: 2,
+    paddingBottom: 12,
   },
-  countBadgeText: {
-    fontSize: 12,
-    fontWeight: '600',
-  },
-  statsWrapper: {
-    paddingHorizontal: 20,
-    marginBottom: 8,
-  },
-  statsCard: {
-    width: '100%',
-  },
-  statsContent: {
-    paddingVertical: 14,
-    paddingHorizontal: 16,
-  },
-  statsGrid: {
+  heroSplit: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
-    marginBottom: 12,
+    justifyContent: 'space-between',
   },
-  statCol: {
-    alignItems: 'center',
+  heroLeft: {
     flex: 1,
+    paddingRight: 12,
   },
-  statNum: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+  heroCaption: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
     marginBottom: 2,
   },
-  statText: {
-    fontSize: 11,
-    fontWeight: '500',
+  heroMetric: {
+    fontFamily: fontFamily.medium,
+    fontSize: 48,
+    lineHeight: 54,
+    letterSpacing: -1.6,
+    fontVariant: ['tabular-nums'],
   },
-  statDivider: {
-    width: 1,
-    height: 24,
+  heroSubcaption: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    marginTop: 2,
   },
-  progressTrack: {
-    height: 3,
-    borderRadius: 1.5,
-    width: '100%',
-    overflow: 'hidden',
+  heroStreakRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 10,
   },
-  progressFill: {
-    height: '100%',
-    borderRadius: 1.5,
+  heroStreakDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E85D22',
   },
-  categoryFilterWrapper: {
-    marginBottom: 10,
-  },
-  categoryFilterScroll: {
-    paddingHorizontal: 20,
-    gap: 8,
-  },
-  filterChip: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
-  },
-  filterChipText: {
+  heroStreakText: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
   },
+  heroRight: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  categoryFilterWrapper: {
+    marginBottom: 12,
+  },
+  categoryFilterScroll: {
+    paddingHorizontal: 22,
+    gap: 8,
+    paddingVertical: 2,
+  },
+  filterChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 15,
+    paddingVertical: 9,
+    borderRadius: 9999,
+    gap: 6,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.04,
+        shadowRadius: 6,
+      },
+      android: {
+        elevation: 1,
+      },
+      web: {
+        boxShadow: '0 2px 6px rgba(9, 8, 7, 0.04)',
+      } as any,
+    }),
+  },
+  chipActiveDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E85D22',
+  },
+  filterChipText: {
+    fontSize: 13,
+  },
   emptyContainer: {
-    marginTop: 20,
+    marginTop: 14,
     alignItems: 'center',
   },
   emptyCard: {
@@ -589,40 +640,103 @@ const styles = StyleSheet.create({
   },
   emptyCardContent: {
     alignItems: 'center',
-    paddingVertical: 36,
+    paddingVertical: 32,
     paddingHorizontal: 24,
   },
-  emptyIconBox: {
-    width: 60,
-    height: 60,
-    borderRadius: 20,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 16,
+  emptyBloomWrap: {
+    marginBottom: 14,
   },
   emptyTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
-    marginBottom: 6,
+    fontFamily: fontFamily.medium,
+    fontSize: 20,
+    letterSpacing: -0.4,
+    marginBottom: 8,
     textAlign: 'center',
   },
   emptyText: {
-    fontSize: 14,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
     textAlign: 'center',
     lineHeight: 20,
-    marginBottom: 20,
+    marginBottom: 22,
   },
   emptyButton: {
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 12,
+    paddingHorizontal: 26,
+    paddingVertical: 14,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
   },
   emptyButtonText: {
+    fontFamily: fontFamily.medium,
     fontSize: 14,
-    fontWeight: '700',
+  },
+  otherSection: {
+    marginTop: 18,
+  },
+  otherHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+  },
+  otherTitle: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    letterSpacing: 0.2,
+  },
+  toastWrapper: {
+    position: 'absolute',
+    left: 22,
+    right: 22,
+    bottom: Platform.OS === 'ios' ? 98 : 90,
+    alignItems: 'center',
+    zIndex: 95,
+  },
+  toastCapsule: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#090807',
+    paddingVertical: 11,
+    paddingLeft: 16,
+    paddingRight: 10,
+    borderRadius: 9999,
+    gap: 8,
+    maxWidth: 360,
+    width: '100%',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 8 },
+        shadowOpacity: 0.24,
+        shadowRadius: 18,
+      },
+      android: { elevation: 7 },
+      web: { boxShadow: '0 8px 24px rgba(9, 8, 7, 0.24)' } as any,
+    }),
+  },
+  toastDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#E85D22',
+  },
+  toastText: {
+    flex: 1,
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    color: '#FFFFFF',
+  },
+  toastUndoBtn: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 9999,
+  },
+  toastUndoText: {
+    fontFamily: fontFamily.semiBold,
+    fontSize: 12,
+    color: '#090807',
   },
 });

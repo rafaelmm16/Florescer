@@ -1,11 +1,27 @@
-import React, { useRef, useEffect } from 'react';
-import { View, StyleSheet, Alert, Pressable, Animated, TouchableOpacity } from 'react-native';
+import React, { useRef } from 'react';
+import {
+  View,
+  StyleSheet,
+  Alert,
+  Pressable,
+  Animated,
+  TouchableOpacity,
+  LayoutAnimation,
+  Platform,
+  UIManager,
+} from 'react-native';
+
+if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
+  UIManager.setLayoutAnimationEnabledExperimental(true);
+}
 import { Text } from 'react-native-paper';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Routine } from '../types/routine';
 import { useTheme } from './ThemeContext';
 import GlassCard from './GlassCard';
+import { MicroPetalBadge, TenDotMeter } from './BloomArtwork';
+import { fontFamily } from '../constants/typography';
 import { triggerLightHaptic, triggerSuccessHaptic, triggerWarningHaptic } from '../utils/haptics';
 import { playZenChime } from '../utils/sound';
 import { getCategoryById } from '../constants/categories';
@@ -33,31 +49,17 @@ export default function RoutineItem({
   isActive = false,
   isExpanded,
   onExpandToggle,
-  index,
 }: RoutineItemProps) {
   const router = useRouter();
   const { theme, isDark } = useTheme();
 
   const category = getCategoryById(routine.category);
-  const routineColor = routine.color || category.color || (isDark ? '#38BDF8' : '#0F172A');
-  const routineIcon = (routine.icon as any) || category.icon || 'sparkles-outline';
-
   const scaleValue = useRef(new Animated.Value(1)).current;
   const progressRatio = Math.min(1, Math.max(0, routine.progress / (routine.goal || 1)));
-  const progressAnim = useRef(new Animated.Value(progressRatio)).current;
-
-  useEffect(() => {
-    Animated.spring(progressAnim, {
-      toValue: progressRatio,
-      useNativeDriver: false,
-      friction: 8,
-      tension: 40,
-    }).start();
-  }, [routine.progress, routine.goal]);
 
   const handlePressIn = () => {
     Animated.spring(scaleValue, {
-      toValue: 0.98,
+      toValue: 0.985,
       useNativeDriver: true,
     }).start();
   };
@@ -84,8 +86,7 @@ export default function RoutineItem({
 
   const handleTogglePause = () => {
     triggerLightHaptic();
-    const newPaused = !routine.isPaused;
-    onUpdate({ ...routine, isPaused: newPaused });
+    onUpdate({ ...routine, isPaused: !routine.isPaused });
   };
 
   const handleEdit = () => {
@@ -127,20 +128,26 @@ export default function RoutineItem({
     }
   };
 
-  const progressPercent = progressAnim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['0%', '100%'],
-  });
-
   const isComplete = routine.isCompleted || routine.progress >= routine.goal;
   const currentStreak = routine.streak || 0;
   const isPaused = !!routine.isPaused;
   const notesCount = Array.isArray(routine.notes) ? routine.notes.length : 0;
 
+  // Signature White <-> Obsidian Inversion on Expand
+  const inverted = isExpanded;
+  const titleColor = inverted ? '#FFFFFF' : theme.colors.onSurface;
+  const mutedColor = inverted ? '#A8A6A2' : theme.colors.onSurfaceVariant;
+  const pillBg = inverted
+    ? 'rgba(255, 255, 255, 0.12)'
+    : isDark
+    ? 'rgba(255, 255, 255, 0.06)'
+    : '#F2F2F2';
+
   return (
     <Pressable
       onPress={() => {
         triggerLightHaptic();
+        LayoutAnimation.configureNext(LayoutAnimation.Presets.easeInEaseOut);
         onExpandToggle();
       }}
       onLongPress={!routine.isCompleted ? drag : undefined}
@@ -151,61 +158,39 @@ export default function RoutineItem({
     >
       <Animated.View style={{ transform: [{ scale: scaleValue }] }}>
         <GlassCard
-          borderRadius={18}
+          borderRadius={24}
+          inverted={inverted}
           style={[
             styles.cardContainer,
             isActive && styles.activeCard,
-            isComplete && {
-              borderColor: isDark ? 'rgba(52, 211, 153, 0.25)' : '#BBF7D0',
-            },
-            isPaused && {
-              borderStyle: 'dashed',
-            },
           ]}
         >
           <View style={styles.cardContent}>
-            {/* Main Habit Row */}
+            {/* Main Row */}
             <View style={styles.cardHeader}>
-              {/* Category / Icon Box */}
+              {/* Micro Petal Badge (tap to quick-complete) */}
               <TouchableOpacity
                 onPress={handleToggleComplete}
                 activeOpacity={0.7}
-                style={[
-                  styles.iconBox,
-                  {
-                    backgroundColor: isComplete
-                      ? isDark
-                        ? 'rgba(52, 211, 153, 0.15)'
-                        : '#ECFDF5'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.05)'
-                      : '#F1F5F9',
-                    borderColor: isComplete
-                      ? isDark
-                        ? 'rgba(52, 211, 153, 0.35)'
-                        : '#A7F3D0'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : '#E2E8F0',
-                  },
-                ]}
+                style={styles.petalTouchable}
+                accessibilityLabel={isComplete ? 'Desmarcar hábito' : 'Concluir hábito'}
               >
-                <Ionicons
-                  name={isComplete ? 'checkmark' : isPaused ? 'pause' : routineIcon}
-                  size={19}
-                  color={isComplete ? (isDark ? '#34D399' : '#059669') : routineColor}
+                <MicroPetalBadge
+                  active={inverted || isComplete}
+                  isDark={isDark}
+                  size={34}
                 />
               </TouchableOpacity>
 
-              {/* Title & Metadata */}
+              {/* Title & Subtle Meta */}
               <View style={styles.textContainer}>
                 <Text
                   style={[
                     styles.cardTitle,
                     {
-                      color: isComplete ? theme.colors.onSurfaceVariant : theme.colors.onSurface,
+                      color: titleColor,
                       textDecorationLine: isComplete ? 'line-through' : 'none',
-                      opacity: isComplete ? 0.75 : 1,
+                      opacity: isComplete && !inverted ? 0.7 : 1,
                     },
                   ]}
                   numberOfLines={1}
@@ -214,285 +199,185 @@ export default function RoutineItem({
                 </Text>
 
                 <View style={styles.metaRow}>
-                  {/* Category Name */}
-                  <Text style={[styles.categoryLabel, { color: theme.colors.onSurfaceVariant }]}>
-                    {category.name}
+                  <Text style={[styles.metaText, { color: mutedColor }]}>
+                    {category.name.split('&')[0].trim()}
                   </Text>
 
-                  {/* Paused badge */}
                   {isPaused && (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaDot}>•</Text>
-                      <Text style={[styles.pauseText, { color: theme.colors.onSurfaceVariant }]}>
-                        ⏸ Pausado
-                      </Text>
-                    </View>
+                    <Text style={[styles.metaText, { color: mutedColor }]}>
+                      {' · Pausado'}
+                    </Text>
                   )}
 
-                  {/* Streak */}
                   {!isPaused && currentStreak > 0 && (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaDot}>•</Text>
-                      <Text style={[styles.streakText, { color: isDark ? '#FB923C' : '#EA580C' }]}>
-                        🔥 {currentStreak} {currentStreak === 1 ? 'dia' : 'dias'}
-                      </Text>
-                    </View>
+                    <Text style={[styles.streakText, { color: '#E85D22' }]}>
+                      {` · ${currentStreak}d`}
+                    </Text>
                   )}
 
-                  {/* Reminder */}
                   {routine.reminderTime && (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaDot}>•</Text>
-                      <Text style={[styles.reminderText, { color: theme.colors.onSurfaceVariant }]}>
-                        {routine.reminderTime}
-                      </Text>
-                    </View>
+                    <Text style={[styles.metaText, { color: mutedColor }]}>
+                      {` · ${routine.reminderTime}`}
+                    </Text>
                   )}
 
-                  {/* Notes count indicator */}
                   {notesCount > 0 && (
-                    <View style={styles.metaItem}>
-                      <Text style={styles.metaDot}>•</Text>
-                      <Text style={[styles.reminderText, { color: theme.colors.onSurfaceVariant }]}>
-                        ✍️ {notesCount}
-                      </Text>
-                    </View>
+                    <Text style={[styles.metaText, { color: mutedColor }]}>
+                      {` · ${notesCount} nota${notesCount > 1 ? 's' : ''}`}
+                    </Text>
                   )}
                 </View>
               </View>
 
-              {/* Progress Count or Check Toggle Button */}
+              {/* Right Quick Counter / Check Pill */}
               <TouchableOpacity
                 onPress={routine.goal > 1 && !isComplete ? handleIncrement : handleToggleComplete}
-                activeOpacity={0.7}
+                activeOpacity={0.75}
                 style={[
-                  styles.countButton,
+                  styles.countPill,
                   {
                     backgroundColor: isComplete
-                      ? isDark
-                        ? 'rgba(52, 211, 153, 0.12)'
-                        : '#ECFDF5'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.06)'
-                      : '#F1F5F9',
-                    borderColor: isComplete
-                      ? isDark
-                        ? 'rgba(52, 211, 153, 0.3)'
-                        : '#A7F3D0'
-                      : isDark
-                      ? 'rgba(255, 255, 255, 0.08)'
-                      : '#E2E8F0',
+                      ? '#E85D22'
+                      : pillBg,
                   },
                 ]}
               >
                 {routine.goal === 1 ? (
                   <Ionicons
-                    name={isComplete ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={20}
-                    color={isComplete ? (isDark ? '#34D399' : '#059669') : theme.colors.onSurfaceVariant}
+                    name={isComplete ? 'checkmark' : 'ellipse-outline'}
+                    size={16}
+                    color={isComplete ? '#FFFFFF' : mutedColor}
                   />
                 ) : (
                   <Text
                     style={[
                       styles.countText,
-                      {
-                        color: isComplete
-                          ? isDark
-                            ? '#34D399'
-                            : '#059669'
-                          : theme.colors.onSurface,
-                      },
+                      { color: isComplete ? '#FFFFFF' : titleColor },
                     ]}
                   >
                     {routine.progress}/{routine.goal}
                   </Text>
                 )}
               </TouchableOpacity>
-            </View>
 
-            {/* Minimalist Progress Track (Subtle 3.5px line) */}
-            <View
-              style={[
-                styles.progressBarTrack,
-                { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9' },
-              ]}
-            >
-              <Animated.View
-                style={[
-                  styles.progressBarFill,
-                  {
-                    width: progressPercent,
-                    backgroundColor: isComplete ? (isDark ? '#34D399' : '#10B981') : routineColor,
-                  },
-                ]}
+              <Ionicons
+                name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                size={16}
+                color={mutedColor}
+                style={styles.chevron}
               />
             </View>
 
-            {/* Expanded Toolbar for Quick Actions */}
+            {/* Signature 10-Dot Horizontal Meter */}
+            <View style={styles.meterFooter}>
+              <TenDotMeter
+                ratio={progressRatio}
+                inverted={inverted}
+                isDark={isDark}
+              />
+              <Text style={[styles.meterPercent, { color: mutedColor }]}>
+                {Math.round(progressRatio * 100)}%
+              </Text>
+            </View>
+
+            {/* Expanded Toolbar (Inside Obsidian Surface) */}
             {isExpanded && (
-              <View
-                style={[
-                  styles.expandedToolbar,
-                  {
-                    borderTopColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                  },
-                ]}
-              >
+              <View style={styles.expandedToolbar}>
                 {!routine.isCompleted ? (
                   <>
-                    {/* Counter controls */}
                     <View style={styles.quickCounterRow}>
                       <TouchableOpacity
                         onPress={handleDecrement}
-                        style={[
-                          styles.actionBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
                       >
-                        <Ionicons name="remove" size={16} color={theme.colors.onSurface} />
+                        <Ionicons name="remove" size={16} color="#FFFFFF" />
                       </TouchableOpacity>
 
-                      <Text style={[styles.counterLabel, { color: theme.colors.onSurface }]}>
+                      <Text style={styles.counterLabel}>
                         {routine.progress} de {routine.goal}
                       </Text>
 
                       <TouchableOpacity
                         onPress={handleIncrement}
-                        style={[
-                          styles.actionBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
                       >
-                        <Ionicons name="add" size={16} color={theme.colors.onSurface} />
+                        <Ionicons name="add" size={16} color="#FFFFFF" />
                       </TouchableOpacity>
                     </View>
 
-                    {/* Additional Utilities: Timer, Journal, Pause, Edit, Delete */}
                     <View style={styles.actionIconsRow}>
-                      {/* Timer button */}
                       {onOpenTimer && (
                         <TouchableOpacity
                           onPress={() => onOpenTimer(routine)}
-                          style={[
-                            styles.actionIconBtn,
-                            {
-                              backgroundColor: isDark ? 'rgba(56, 189, 248, 0.12)' : '#F0F9FF',
-                              borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BAE6FD',
-                            },
-                          ]}
+                          style={[styles.darkPillBtn, styles.solarPillBtn]}
                           accessibilityLabel="Abrir Timer"
                         >
-                          <Ionicons name="timer-outline" size={15} color={isDark ? '#38BDF8' : '#0284C7'} />
+                          <Ionicons name="timer-outline" size={16} color="#FFFFFF" />
                         </TouchableOpacity>
                       )}
 
-                      {/* Journal button */}
                       {onOpenJournal && (
                         <TouchableOpacity
                           onPress={() => onOpenJournal(routine)}
-                          style={[
-                            styles.actionIconBtn,
-                            {
-                              backgroundColor: isDark ? 'rgba(168, 85, 247, 0.12)' : '#FAF5FF',
-                              borderColor: isDark ? 'rgba(168, 85, 247, 0.25)' : '#E9D5FF',
-                            },
-                          ]}
+                          style={styles.darkPillBtn}
                           accessibilityLabel="Diário de reflexão"
                         >
-                          <Ionicons name="book-outline" size={15} color={isDark ? '#C084FC' : '#9333EA'} />
+                          <Ionicons name="book-outline" size={15} color="#FFFFFF" />
                         </TouchableOpacity>
                       )}
 
-                      {/* Pause / Unpause toggle */}
                       <TouchableOpacity
                         onPress={handleTogglePause}
-                        style={[
-                          styles.actionIconBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
                         accessibilityLabel={isPaused ? 'Retomar Hábito' : 'Pausar Hábito'}
                       >
                         <Ionicons
                           name={isPaused ? 'play-outline' : 'pause-outline'}
                           size={15}
-                          color={theme.colors.onSurfaceVariant}
+                          color="#A8A6A2"
                         />
                       </TouchableOpacity>
 
-                      {/* Edit */}
                       <TouchableOpacity
                         onPress={handleEdit}
-                        style={[
-                          styles.actionIconBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9',
-                            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
+                        accessibilityLabel="Editar Hábito"
                       >
-                        <Ionicons name="pencil-outline" size={15} color={theme.colors.onSurfaceVariant} />
+                        <Ionicons name="pencil-outline" size={15} color="#A8A6A2" />
                       </TouchableOpacity>
 
-                      {/* Delete */}
                       <TouchableOpacity
                         onPress={handleDeleteConfirmation}
-                        style={[
-                          styles.actionIconBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(239, 68, 68, 0.10)' : '#FEF2F2',
-                            borderColor: isDark ? 'rgba(239, 68, 68, 0.20)' : '#FECACA',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
+                        accessibilityLabel="Excluir Hábito"
                       >
-                        <Ionicons name="trash-outline" size={15} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={15} color="#FFB067" />
                       </TouchableOpacity>
                     </View>
                   </>
                 ) : (
                   <View style={styles.completedToolbarRow}>
-                    <Text style={[styles.completedStatusText, { color: isDark ? '#34D399' : '#059669' }]}>
-                      ✨ Concluído com sucesso!
+                    <Text style={styles.completedStatusText}>
+                      Pétala aberta hoje
                     </Text>
 
                     <View style={styles.actionIconsRow}>
-                      {/* Journal button */}
                       {onOpenJournal && (
                         <TouchableOpacity
                           onPress={() => onOpenJournal(routine)}
-                          style={[
-                            styles.actionIconBtn,
-                            {
-                              backgroundColor: isDark ? 'rgba(168, 85, 247, 0.12)' : '#FAF5FF',
-                              borderColor: isDark ? 'rgba(168, 85, 247, 0.25)' : '#E9D5FF',
-                            },
-                          ]}
+                          style={styles.darkPillBtn}
                           accessibilityLabel="Diário de reflexão"
                         >
-                          <Ionicons name="book-outline" size={15} color={isDark ? '#C084FC' : '#9333EA'} />
+                          <Ionicons name="book-outline" size={15} color="#FFFFFF" />
                         </TouchableOpacity>
                       )}
 
-                      {/* Delete */}
                       <TouchableOpacity
                         onPress={handleDeleteConfirmation}
-                        style={[
-                          styles.actionIconBtn,
-                          {
-                            backgroundColor: isDark ? 'rgba(239, 68, 68, 0.10)' : '#FEF2F2',
-                            borderColor: isDark ? 'rgba(239, 68, 68, 0.20)' : '#FECACA',
-                          },
-                        ]}
+                        style={styles.darkPillBtn}
+                        accessibilityLabel="Excluir Hábito"
                       >
-                        <Ionicons name="trash-outline" size={15} color="#EF4444" />
+                        <Ionicons name="trash-outline" size={15} color="#FFB067" />
                       </TouchableOpacity>
                     </View>
                   </View>
@@ -514,96 +399,79 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   activeCard: {
-    borderColor: '#38BDF8',
-    transform: [{ scale: 1.01 }],
+    transform: [{ scale: 1.015 }],
   },
   cardContent: {
-    padding: 16,
+    paddingVertical: 15,
+    paddingHorizontal: 16,
   },
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 12,
   },
-  iconBox: {
-    width: 42,
-    height: 42,
-    borderRadius: 13,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: 14,
+  petalTouchable: {
+    marginRight: 12,
   },
   textContainer: {
     flex: 1,
     justifyContent: 'center',
   },
   cardTitle: {
+    fontFamily: fontFamily.medium,
     fontSize: 15,
-    fontWeight: '700',
     letterSpacing: -0.2,
-    marginBottom: 3,
+    marginBottom: 2,
   },
   metaRow: {
     flexDirection: 'row',
     alignItems: 'center',
     flexWrap: 'wrap',
   },
-  categoryLabel: {
+  metaText: {
+    fontFamily: fontFamily.regular,
     fontSize: 12,
-    fontWeight: '500',
-  },
-  metaItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  metaDot: {
-    marginHorizontal: 5,
-    fontSize: 10,
-    color: '#94A3B8',
-  },
-  pauseText: {
-    fontSize: 12,
-    fontWeight: '600',
   },
   streakText: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
-    fontWeight: '700',
   },
-  reminderText: {
-    fontSize: 12,
-    fontWeight: '500',
-  },
-  countButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 10,
-    borderWidth: 1,
+  countPill: {
+    minWidth: 34,
+    height: 30,
+    paddingHorizontal: 10,
+    borderRadius: 9999,
     alignItems: 'center',
     justifyContent: 'center',
     marginLeft: 8,
   },
   countText: {
-    fontSize: 13,
-    fontWeight: '700',
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+    fontVariant: ['tabular-nums'],
   },
-  progressBarTrack: {
-    height: 3.5,
-    borderRadius: 2,
-    width: '100%',
-    overflow: 'hidden',
+  chevron: {
+    marginLeft: 8,
   },
-  progressBarFill: {
-    height: '100%',
-    borderRadius: 2,
+  meterFooter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 12,
+    paddingLeft: 46,
+  },
+  meterPercent: {
+    fontFamily: fontFamily.medium,
+    fontSize: 11,
+    fontVariant: ['tabular-nums'],
   },
   expandedToolbar: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginTop: 14,
-    paddingTop: 12,
+    paddingTop: 14,
     borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.10)',
   },
   quickCounterRow: {
     flexDirection: 'row',
@@ -611,30 +479,27 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   counterLabel: {
+    fontFamily: fontFamily.medium,
     fontSize: 12,
-    fontWeight: '600',
-    paddingHorizontal: 4,
+    color: '#FFFFFF',
+    paddingHorizontal: 2,
+    fontVariant: ['tabular-nums'],
   },
-  actionBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
+  darkPillBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: 'rgba(255, 255, 255, 0.10)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  solarPillBtn: {
+    backgroundColor: '#E85D22',
   },
   actionIconsRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-  },
-  actionIconBtn: {
-    width: 32,
-    height: 32,
-    borderRadius: 8,
-    borderWidth: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   completedToolbarRow: {
     flexDirection: 'row',
@@ -643,7 +508,8 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   completedStatusText: {
-    fontSize: 12,
-    fontWeight: '700',
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    color: '#FFB067',
   },
 });

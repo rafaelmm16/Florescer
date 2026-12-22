@@ -189,9 +189,9 @@ export default function SettingsScreen() {
     }
   };
 
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const buttonTextColor = isDark ? '#090D14' : '#FFFFFF';
+  const activeFocusBorder = isDark ? '#E85D22' : '#090807';
+  const buttonBg = isDark ? '#F5F4F2' : '#090807';
+  const buttonTextColor = isDark ? '#090807' : '#FFFFFF';
 
   return (
     <GlassBackground>
@@ -326,15 +326,15 @@ export default function SettingsScreen() {
                     style={[
                       styles.optionIconBox,
                       {
-                        backgroundColor: isDark ? 'rgba(56, 189, 248, 0.1)' : '#F0F9FF',
-                        borderColor: isDark ? 'rgba(56, 189, 248, 0.2)' : '#BAE6FD',
+                        backgroundColor: isDark ? 'rgba(232, 93, 34, 0.14)' : '#FFF1EA',
+                        borderColor: 'transparent',
                       },
                     ]}
                   >
                     <Ionicons
                       name="musical-notes-outline"
                       size={20}
-                      color={isDark ? '#38BDF8' : '#0284C7'}
+                      color="#E85D22"
                     />
                   </View>
                   <View style={{ flex: 1, paddingRight: 10 }}>
@@ -384,15 +384,15 @@ export default function SettingsScreen() {
                     style={[
                       styles.optionIconBox,
                       {
-                        backgroundColor: isDark ? 'rgba(168, 85, 247, 0.1)' : '#FAF5FF',
-                        borderColor: isDark ? 'rgba(168, 85, 247, 0.2)' : '#E9D5FF',
+                        backgroundColor: isDark ? 'rgba(232, 93, 34, 0.14)' : '#FFF1EA',
+                        borderColor: 'transparent',
                       },
                     ]}
                   >
                     <Ionicons
                       name="finger-print-outline"
                       size={20}
-                      color={isDark ? '#C084FC' : '#9333EA'}
+                      color="#E85D22"
                     />
                   </View>
                   <View style={{ flex: 1, paddingRight: 10 }}>
@@ -446,15 +446,15 @@ export default function SettingsScreen() {
                   style={[
                     styles.backupBtn,
                     {
-                      backgroundColor: isDark ? 'rgba(56, 189, 248, 0.08)' : '#F0F9FF',
-                      borderColor: isDark ? 'rgba(56, 189, 248, 0.25)' : '#BAE6FD',
+                      backgroundColor: isDark ? '#201E1B' : '#090807',
+                      borderColor: 'transparent',
                     },
                   ]}
                   onPress={() => setIsImportModalVisible(true)}
                   activeOpacity={0.8}
                 >
-                  <Ionicons name="cloud-upload-outline" size={16} color={activeFocusBorder} style={{ marginRight: 6 }} />
-                  <Text style={[styles.backupBtnText, { color: activeFocusBorder }]}>
+                  <Ionicons name="cloud-upload-outline" size={16} color="#FFFFFF" style={{ marginRight: 6 }} />
+                  <Text style={[styles.backupBtnText, { color: '#FFFFFF' }]}>
                     Restaurar Backup
                   </Text>
                 </TouchableOpacity>

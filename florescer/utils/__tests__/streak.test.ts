@@ -3,6 +3,7 @@ import {
   getYesterdayDateString,
   isStreakAlive,
   calculateCompletionUpdate,
+  calculateUncompletionUpdate,
   processDailyReset,
 } from '../streak';
 import { Routine } from '../../types/routine';
@@ -75,5 +76,45 @@ describe('Streak and Daily Cycle Engine', () => {
     const [resetRoutine] = processDailyReset([routine]);
     expect(resetRoutine.streak).toBe(0); // Streak broken!
     expect(resetRoutine.bestStreak).toBe(10); // Record retained!
+  });
+
+  it('freezes streak during vacation/paused mode even if days were skipped', () => {
+    const twoWeeksAgo = '2026-01-01';
+    const routine: Routine = {
+      id: '4',
+      name: 'Leitura',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      goal: 1,
+      progress: 0,
+      isCompleted: false,
+      isPaused: true,
+      streak: 7,
+      bestStreak: 7,
+      lastCompletedDate: twoWeeksAgo,
+      completedDates: [twoWeeksAgo],
+    };
+
+    const [resetRoutine] = processDailyReset([routine]);
+    expect(resetRoutine.streak).toBe(7); // Preserved because isPaused = true
+  });
+
+  it('cleanly reverts today completion when unchecked on the same day', () => {
+    const routine: Routine = {
+      id: '5',
+      name: 'Meditar',
+      days: [0, 1, 2, 3, 4, 5, 6],
+      goal: 1,
+      progress: 1,
+      isCompleted: true,
+      streak: 5,
+      bestStreak: 5,
+      lastCompletedDate: today,
+      completedDates: [yesterday, today],
+    };
+
+    const revert = calculateUncompletionUpdate(routine);
+    expect(revert.streak).toBe(4);
+    expect(revert.lastCompletedDate).toBe(yesterday);
+    expect(revert.completedDates).toEqual([yesterday]);
   });
 });

@@ -3,7 +3,8 @@ import { View, StyleSheet, Modal, TouchableOpacity, Text, Platform } from 'react
 import { Ionicons } from '@expo/vector-icons';
 import { Routine } from '../types/routine';
 import { useTheme } from './ThemeContext';
-import GlassCard from './GlassCard';
+import { DottedProgressRing } from './BloomArtwork';
+import { fontFamily } from '../constants/typography';
 import { triggerLightHaptic, triggerSuccessHaptic } from '../utils/haptics';
 import { playZenChime } from '../utils/sound';
 
@@ -15,6 +16,13 @@ interface HabitTimerModalProps {
 }
 
 const PRESET_MINUTES = [5, 10, 15, 25];
+
+function formatMMSS(totalSec: number) {
+  const clamped = Math.max(0, totalSec);
+  const mins = Math.floor(clamped / 60);
+  const secs = clamped % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
 
 export default function HabitTimerModal({
   visible,
@@ -70,13 +78,13 @@ export default function HabitTimerModal({
 
   const handleTogglePlay = () => {
     triggerLightHaptic();
-    setIsRunning(!isRunning);
+    setIsRunning((r) => !r);
   };
 
-  const handleReset = () => {
+  const handleStep = (deltaSeconds: number) => {
     triggerLightHaptic();
-    setIsRunning(false);
-    setSecondsRemaining(selectedMinutes * 60);
+    const total = selectedMinutes * 60;
+    setSecondsRemaining((prev) => Math.max(0, Math.min(total, prev + deltaSeconds)));
   };
 
   const handleSelectPreset = (mins: number) => {
@@ -86,248 +94,320 @@ export default function HabitTimerModal({
     setSecondsRemaining(mins * 60);
   };
 
-  const minutesPart = Math.floor(secondsRemaining / 60);
-  const secondsPart = secondsRemaining % 60;
-  const formattedTime = `${String(minutesPart).padStart(2, '0')}:${String(secondsPart).padStart(2, '0')}`;
-
   const totalSeconds = selectedMinutes * 60;
-  const progressRatio = totalSeconds > 0 ? (totalSeconds - secondsRemaining) / totalSeconds : 0;
-
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const buttonTextColor = isDark ? '#090D14' : '#FFFFFF';
+  const elapsedSeconds = Math.max(0, totalSeconds - secondsRemaining);
+  const progressRatio = totalSeconds > 0 ? elapsedSeconds / totalSeconds : 0;
 
   if (!routine) return null;
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <GlassCard borderRadius={24} style={styles.modalCard}>
-          <View style={styles.modalContent}>
-            {/* Header */}
-            <View style={styles.headerRow}>
-              <View>
-                <Text style={[styles.modalTitle, { color: theme.colors.onSurface }]}>
-                  Timer de Foco ⏱️
-                </Text>
-                <Text style={[styles.routineName, { color: theme.colors.onSurfaceVariant }]} numberOfLines={1}>
-                  {routine.name}
-                </Text>
-              </View>
+    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+      <View style={[styles.screen, { backgroundColor: theme.colors.background }]}>
+        {/* Floating Top Controls */}
+        <View style={styles.topBar}>
+          <TouchableOpacity
+            onPress={onClose}
+            activeOpacity={0.75}
+            style={[
+              styles.circleBtn,
+              {
+                backgroundColor: isDark ? '#161513' : '#FFFFFF',
+                borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+                borderWidth: isDark ? 1 : 0,
+              },
+            ]}
+            accessibilityLabel="Fechar timer"
+          >
+            <Ionicons name="chevron-back" size={20} color={theme.colors.onSurface} />
+          </TouchableOpacity>
 
-              <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
-                <Ionicons name="close" size={20} color={theme.colors.onSurfaceVariant} />
-              </TouchableOpacity>
-            </View>
+          <View
+            style={[
+              styles.statusPill,
+              { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
+            ]}
+          >
+            <View
+              style={[
+                styles.statusDot,
+                { backgroundColor: isRunning ? '#E85D22' : '#B2B0AE' },
+              ]}
+            />
+            <Text style={[styles.statusPillText, { color: theme.colors.onSurface }]}>
+              {isRunning ? 'Em foco' : 'Timer de Foco'}
+            </Text>
+          </View>
+        </View>
 
-            {/* Presets Row */}
-            <View style={styles.presetsRow}>
-              {PRESET_MINUTES.map((mins) => {
-                const isSelected = selectedMinutes === mins;
-                return (
-                  <TouchableOpacity
-                    key={mins}
-                    onPress={() => handleSelectPreset(mins)}
-                    disabled={isRunning}
+        {/* Centered Dotted Progress Ring with Solar Aura */}
+        <View style={styles.ringSection}>
+          <DottedProgressRing
+            progress={progressRatio}
+            size={236}
+            dotCount={48}
+            isDark={isDark}
+          >
+            <Text style={[styles.timerDigits, { color: theme.colors.onSurface }]}>
+              {formatMMSS(secondsRemaining)}
+            </Text>
+            <Text style={[styles.timerSub, { color: theme.colors.onSurfaceVariant }]}>
+              {secondsRemaining === 0 ? 'Concluído' : `${selectedMinutes} min`}
+            </Text>
+          </DottedProgressRing>
+
+          {/* Left/Right Timestamps (02:53 / -07:45) */}
+          <View style={styles.timestampsRow}>
+            <Text style={[styles.elapsedTime, { color: theme.colors.onSurface }]}>
+              {formatMMSS(elapsedSeconds)}
+            </Text>
+            <Text style={[styles.remainingTime, { color: theme.colors.onSurfaceVariant }]}>
+              -{formatMMSS(secondsRemaining)}
+            </Text>
+          </View>
+        </View>
+
+        {/* Left-Aligned Title, Description & Preset Pills */}
+        <View style={styles.infoSection}>
+          <Text style={[styles.title, { color: theme.colors.onSurface }]} numberOfLines={2}>
+            {routine.name}
+          </Text>
+          <Text style={[styles.description, { color: theme.colors.onSurfaceVariant }]}>
+            Respire fundo e dedique este intervalo exclusivamente ao seu hábito.
+          </Text>
+
+          <View style={styles.presetsRow}>
+            {PRESET_MINUTES.map((mins) => {
+              const isSelected = selectedMinutes === mins;
+              return (
+                <TouchableOpacity
+                  key={mins}
+                  onPress={() => handleSelectPreset(mins)}
+                  disabled={isRunning}
+                  activeOpacity={0.8}
+                  style={[
+                    styles.presetChip,
+                    isSelected
+                      ? { backgroundColor: isDark ? '#F5F4F2' : '#090807' }
+                      : { backgroundColor: isDark ? '#161513' : '#FFFFFF' },
+                  ]}
+                >
+                  <Text
                     style={[
-                      styles.presetChip,
+                      styles.presetText,
                       {
-                        backgroundColor: isSelected
+                        color: isSelected
                           ? isDark
-                            ? 'rgba(56, 189, 248, 0.12)'
-                            : 'rgba(15, 23, 42, 0.06)'
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.04)'
-                          : '#F8FAFC',
-                        borderColor: isSelected
-                          ? activeFocusBorder
-                          : isDark
-                          ? 'rgba(255, 255, 255, 0.08)'
-                          : '#E2E8F0',
+                            ? '#090807'
+                            : '#FFFFFF'
+                          : theme.colors.onSurface,
+                        fontFamily: isSelected ? fontFamily.medium : fontFamily.regular,
                       },
                     ]}
                   >
-                    <Text
-                      style={[
-                        styles.presetText,
-                        {
-                          color: isSelected ? theme.colors.onSurface : theme.colors.onSurfaceVariant,
-                          fontWeight: isSelected ? '700' : '500',
-                        },
-                      ]}
-                    >
-                      {mins}m
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-
-            {/* Large Minimalist Timer Display */}
-            <View style={styles.timerCircle}>
-              <Text style={[styles.timerDigits, { color: theme.colors.onSurface }]}>
-                {formattedTime}
-              </Text>
-              <Text style={[styles.timerStatus, { color: theme.colors.onSurfaceVariant }]}>
-                {isRunning ? 'Em andamento...' : secondsRemaining === 0 ? 'Concluído! ✨' : 'Pronto para iniciar'}
-              </Text>
-            </View>
-
-            {/* Thin Progress line */}
-            <View
-              style={[
-                styles.progressTrack,
-                { backgroundColor: isDark ? 'rgba(255, 255, 255, 0.06)' : '#F1F5F9' },
-              ]}
-            >
-              <View
-                style={[
-                  styles.progressFill,
-                  {
-                    width: `${Math.round(progressRatio * 100)}%`,
-                    backgroundColor: isDark ? '#38BDF8' : '#0F172A',
-                  },
-                ]}
-              />
-            </View>
-
-            {/* Actions */}
-            <View style={styles.actionsRow}>
-              <TouchableOpacity
-                onPress={handleReset}
-                style={[
-                  styles.secondaryBtn,
-                  {
-                    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.05)' : '#F1F5F9',
-                    borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
-                  },
-                ]}
-              >
-                <Ionicons name="refresh" size={18} color={theme.colors.onSurfaceVariant} />
-              </TouchableOpacity>
-
-              <TouchableOpacity
-                onPress={handleTogglePlay}
-                style={[
-                  styles.primaryBtn,
-                  { backgroundColor: buttonBg },
-                ]}
-              >
-                <Ionicons
-                  name={isRunning ? 'pause' : 'play'}
-                  size={20}
-                  color={buttonTextColor}
-                  style={{ marginRight: 6 }}
-                />
-                <Text style={[styles.primaryBtnText, { color: buttonTextColor }]}>
-                  {isRunning ? 'Pausar' : 'Iniciar'}
-                </Text>
-              </TouchableOpacity>
-            </View>
+                    {mins} min
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
-        </GlassCard>
+        </View>
+
+        {/* Signature Full-Width Obsidian Capsule Player Dock */}
+        <View style={styles.dockWrapper}>
+          <View
+            style={[
+              styles.playerDock,
+              { backgroundColor: isDark ? '#1B1917' : '#090807' },
+            ]}
+          >
+            <TouchableOpacity
+              onPress={() => handleStep(10)}
+              style={styles.dockStepBtn}
+              activeOpacity={0.75}
+            >
+              <Ionicons name="refresh-outline" size={16} color="#A8A6A2" />
+              <Text style={styles.dockStepText}>+10s</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={handleTogglePlay}
+              style={styles.playCircle}
+              activeOpacity={0.85}
+              accessibilityLabel={isRunning ? 'Pausar' : 'Iniciar'}
+            >
+              <Ionicons
+                name={isRunning ? 'pause' : 'play'}
+                size={22}
+                color="#090807"
+                style={!isRunning ? { marginLeft: 2 } : undefined}
+              />
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={() => handleStep(-10)}
+              style={styles.dockStepBtn}
+              activeOpacity={0.75}
+            >
+              <Text style={styles.dockStepText}>-10s</Text>
+              <Ionicons name="play-forward-outline" size={16} color="#A8A6A2" />
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  overlay: {
+  screen: {
     flex: 1,
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    paddingHorizontal: 24,
+    paddingTop: Platform.OS === 'ios' ? 56 : 28,
+    paddingBottom: Platform.OS === 'ios' ? 36 : 24,
+    justifyContent: 'space-between',
+  },
+  topBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  circleBtn: {
+    width: 42,
+    height: 42,
+    borderRadius: 21,
     alignItems: 'center',
     justifyContent: 'center',
-    padding: 20,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.06,
+        shadowRadius: 8,
+      },
+      android: { elevation: 2 },
+      web: { boxShadow: '0 2px 8px rgba(9, 8, 7, 0.06)' } as any,
+    }),
   },
-  modalCard: {
-    width: '100%',
-    maxWidth: 380,
-  },
-  modalContent: {
-    padding: 24,
-  },
-  headerRow: {
+  statusPill: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    marginBottom: 16,
+    alignItems: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 9999,
+    gap: 7,
   },
-  modalTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    letterSpacing: -0.3,
+  statusDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
   },
-  routineName: {
+  statusPillText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 12,
+  },
+  ringSection: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  timerDigits: {
+    fontFamily: fontFamily.medium,
+    fontSize: 44,
+    letterSpacing: -1.4,
+    fontVariant: ['tabular-nums'],
+  },
+  timerSub: {
+    fontFamily: fontFamily.regular,
     fontSize: 13,
     marginTop: 2,
   },
-  closeBtn: {
-    padding: 4,
+  timestampsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    width: '100%',
+    maxWidth: 320,
+    marginTop: 14,
+  },
+  elapsedTime: {
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  remainingTime: {
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    fontVariant: ['tabular-nums'],
+  },
+  infoSection: {
+    width: '100%',
+  },
+  title: {
+    fontFamily: fontFamily.medium,
+    fontSize: 24,
+    letterSpacing: -0.5,
+    marginBottom: 6,
+  },
+  description: {
+    fontFamily: fontFamily.regular,
+    fontSize: 13,
+    lineHeight: 20,
+    marginBottom: 18,
   },
   presetsRow: {
     flexDirection: 'row',
     gap: 8,
-    marginBottom: 20,
-    justifyContent: 'center',
+    flexWrap: 'wrap',
   },
   presetChip: {
-    paddingVertical: 6,
+    paddingVertical: 9,
     paddingHorizontal: 16,
-    borderRadius: 10,
-    borderWidth: 1,
+    borderRadius: 9999,
   },
   presetText: {
     fontSize: 13,
   },
-  timerCircle: {
+  dockWrapper: {
+    width: '100%',
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 18,
   },
-  timerDigits: {
-    fontSize: 52,
-    fontWeight: '800',
-    letterSpacing: -1,
+  playerDock: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%',
+    maxWidth: 360,
+    height: 68,
+    borderRadius: 9999,
+    paddingHorizontal: 22,
+    ...Platform.select({
+      ios: {
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.22,
+        shadowRadius: 22,
+      },
+      android: { elevation: 8 },
+      web: { boxShadow: '0 10px 28px rgba(9, 8, 7, 0.24)' } as any,
+    }),
+  },
+  dockStepBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingVertical: 8,
+    paddingHorizontal: 10,
+  },
+  dockStepText: {
+    fontFamily: fontFamily.medium,
+    fontSize: 13,
+    color: '#A8A6A2',
     fontVariant: ['tabular-nums'],
   },
-  timerStatus: {
-    fontSize: 13,
-    marginTop: 4,
-  },
-  progressTrack: {
-    height: 4,
-    borderRadius: 2,
-    width: '100%',
-    overflow: 'hidden',
-    marginVertical: 16,
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 2,
-  },
-  actionsRow: {
-    flexDirection: 'row',
-    gap: 12,
-    alignItems: 'center',
-  },
-  secondaryBtn: {
+  playCircle: {
     width: 48,
     height: 48,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 24,
+    backgroundColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  primaryBtn: {
-    flex: 1,
-    height: 48,
-    borderRadius: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  primaryBtnText: {
-    fontSize: 15,
-    fontWeight: '700',
   },
 });

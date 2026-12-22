@@ -10,6 +10,7 @@ import {
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter, usePathname } from 'expo-router';
 import { useTheme } from './ThemeContext';
+import { fontFamily } from '../constants/typography';
 
 interface NavButtonProps {
   href: string;
@@ -20,7 +21,6 @@ interface NavButtonProps {
 
 const NavButton: React.FC<NavButtonProps> = ({ href, iconName, label, isActive }) => {
   const router = useRouter();
-  const { theme, isDark } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
 
   const handlePressIn = () => {
@@ -45,9 +45,6 @@ const NavButton: React.FC<NavButtonProps> = ({ href, iconName, label, isActive }
     }
   };
 
-  const activeColor = isDark ? '#38BDF8' : '#0F172A';
-  const inactiveColor = isDark ? '#64748B' : '#94A3B8';
-
   return (
     <Animated.View style={{ transform: [{ scale }] }}>
       <TouchableOpacity
@@ -56,34 +53,28 @@ const NavButton: React.FC<NavButtonProps> = ({ href, iconName, label, isActive }
         onPressOut={handlePressOut}
         style={[
           styles.button,
-          isActive && [
-            styles.activeButton,
-            {
-              backgroundColor: isDark
-                ? 'rgba(56, 189, 248, 0.12)'
-                : 'rgba(15, 23, 42, 0.06)',
-            },
-          ],
+          isActive && styles.activeButton,
         ]}
-        activeOpacity={0.8}
+        activeOpacity={0.85}
         accessibilityLabel={label}
       >
         <Ionicons
           name={isActive ? iconName : (`${iconName}-outline` as any)}
-          size={21}
-          color={isActive ? activeColor : inactiveColor}
+          size={19}
+          color={isActive ? '#090807' : '#A8A6A2'}
         />
         <Text
           style={[
             styles.buttonLabel,
             {
-              color: isActive ? activeColor : inactiveColor,
-              fontWeight: isActive ? '700' : '500',
+              color: isActive ? '#090807' : '#A8A6A2',
+              fontFamily: isActive ? fontFamily.semiBold : fontFamily.medium,
             },
           ]}
         >
           {label}
         </Text>
+        {isActive && <View style={styles.activeSolarDot} />}
       </TouchableOpacity>
     </Animated.View>
   );
@@ -91,11 +82,11 @@ const NavButton: React.FC<NavButtonProps> = ({ href, iconName, label, isActive }
 
 export default function Navbar() {
   const pathname = usePathname();
-  const { theme, isDark } = useTheme();
+  const { isDark } = useTheme();
 
   const navItems = [
-    { href: '/', icon: 'home' as const, label: 'Hábitos' },
-    { href: '/completed', icon: 'trophy' as const, label: 'Conquistas' },
+    { href: '/', icon: 'flower' as const, label: 'Hoje' },
+    { href: '/completed', icon: 'sparkles' as const, label: 'Insights' },
     { href: '/settings', icon: 'person' as const, label: 'Perfil' },
   ];
 
@@ -105,8 +96,9 @@ export default function Navbar() {
         style={[
           styles.container,
           {
-            backgroundColor: isDark ? 'rgba(17, 22, 34, 0.92)' : 'rgba(255, 255, 255, 0.94)',
-            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : '#E2E8F0',
+            backgroundColor: isDark ? '#1A1816' : '#090807',
+            borderColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
+            borderWidth: isDark ? 1 : 0,
           },
         ]}
       >
@@ -130,7 +122,7 @@ export default function Navbar() {
 const styles = StyleSheet.create({
   navbarWrapper: {
     position: 'absolute',
-    bottom: Platform.OS === 'ios' ? 24 : 16,
+    bottom: Platform.OS === 'ios' ? 26 : 18,
     left: 0,
     right: 0,
     alignItems: 'center',
@@ -139,42 +131,47 @@ const styles = StyleSheet.create({
   container: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-around',
+    justifyContent: 'space-between',
     width: '88%',
     maxWidth: 360,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 1,
-    paddingHorizontal: 8,
+    height: 62,
+    borderRadius: 9999,
+    paddingHorizontal: 7,
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.12,
-        shadowRadius: 16,
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 10 },
+        shadowOpacity: 0.22,
+        shadowRadius: 22,
       },
       android: {
-        elevation: 6,
+        elevation: 8,
       },
       web: {
-        backdropFilter: 'blur(20px)',
-        WebkitBackdropFilter: 'blur(20px)',
-        boxShadow: '0 8px 30px rgba(0, 0, 0, 0.12)',
+        boxShadow: '0 10px 28px rgba(9, 8, 7, 0.24)',
       } as any,
     }),
   },
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 10,
+    paddingVertical: 11,
     paddingHorizontal: 16,
-    borderRadius: 20,
+    borderRadius: 9999,
     gap: 6,
   },
   activeButton: {
-    // Subtle background provided dynamically
+    backgroundColor: '#FFFFFF',
   },
   buttonLabel: {
     fontSize: 13,
+    letterSpacing: -0.1,
+  },
+  activeSolarDot: {
+    width: 5,
+    height: 5,
+    borderRadius: 2.5,
+    backgroundColor: '#E85D22',
+    marginLeft: 1,
   },
 });

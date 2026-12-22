@@ -7,7 +7,7 @@ import { triggerLightHaptic } from '../utils/haptics';
 
 export default function NewRoutineButton() {
   const router = useRouter();
-  const { theme, isDark } = useTheme();
+  const { isDark } = useTheme();
   const scaleValue = useRef(new Animated.Value(1)).current;
 
   const handlePress = () => {
@@ -17,7 +17,7 @@ export default function NewRoutineButton() {
 
   const handlePressIn = () => {
     Animated.spring(scaleValue, {
-      toValue: 0.90,
+      toValue: 0.9,
       useNativeDriver: true,
     }).start();
   };
@@ -30,9 +30,6 @@ export default function NewRoutineButton() {
       useNativeDriver: true,
     }).start();
   };
-
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const iconColor = isDark ? '#090D14' : '#FFFFFF';
 
   return (
     <TouchableOpacity
@@ -47,12 +44,12 @@ export default function NewRoutineButton() {
         style={[
           styles.buttonBody,
           {
-            backgroundColor: buttonBg,
+            backgroundColor: isDark ? '#E85D22' : '#090807',
             transform: [{ scale: scaleValue }],
           },
         ]}
       >
-        <Ionicons name="add" size={26} color={iconColor} />
+        <Ionicons name="add" size={26} color="#FFFFFF" />
       </Animated.View>
     </TouchableOpacity>
   );
@@ -61,7 +58,7 @@ export default function NewRoutineButton() {
 const styles = StyleSheet.create({
   floatingContainer: {
     position: 'absolute',
-    right: 20,
+    right: 22,
     bottom: Platform.OS === 'ios' ? 104 : 96,
     zIndex: 90,
   },
@@ -73,16 +70,16 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     ...Platform.select({
       ios: {
-        shadowColor: '#000000',
-        shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.20,
-        shadowRadius: 10,
+        shadowColor: '#090807',
+        shadowOffset: { width: 0, height: 6 },
+        shadowOpacity: 0.22,
+        shadowRadius: 14,
       },
       android: {
         elevation: 6,
       },
       web: {
-        boxShadow: '0 4px 14px rgba(0, 0, 0, 0.18)',
+        boxShadow: '0 6px 18px rgba(9, 8, 7, 0.22)',
       } as any,
     }),
   },

@@ -118,9 +118,9 @@ export default function RoutineForm({ onSave, initialRoutine, disabled = false }
     });
   };
 
-  const activeFocusBorder = isDark ? '#38BDF8' : '#0F172A';
-  const buttonBg = isDark ? '#38BDF8' : '#0F172A';
-  const buttonTextColor = isDark ? '#090D14' : '#FFFFFF';
+  const activeFocusBorder = isDark ? '#F5F4F2' : '#090807';
+  const buttonBg = isDark ? '#F5F4F2' : '#090807';
+  const buttonTextColor = isDark ? '#090807' : '#FFFFFF';
 
   return (
     <View style={styles.container}>
@@ -193,31 +193,27 @@ export default function RoutineForm({ onSave, initialRoutine, disabled = false }
                     {
                       backgroundColor: isSelected
                         ? isDark
-                          ? 'rgba(56, 189, 248, 0.12)'
-                          : 'rgba(15, 23, 42, 0.06)'
+                          ? '#F5F4F2'
+                          : '#090807'
                         : isDark
-                        ? 'rgba(255, 255, 255, 0.04)'
-                        : '#F8FAFC',
-                      borderColor: isSelected
-                        ? activeFocusBorder
-                        : isDark
-                        ? 'rgba(255, 255, 255, 0.08)'
-                        : '#E2E8F0',
+                        ? '#201E1B'
+                        : '#F2F2F2',
+                      borderColor: 'transparent',
                     },
                   ]}
                 >
                   <Ionicons
                     name={cat.icon as any}
                     size={15}
-                    color={isSelected ? activeFocusBorder : theme.colors.onSurfaceVariant}
+                    color={isSelected ? '#E85D22' : theme.colors.onSurfaceVariant}
                     style={{ marginRight: 6 }}
                   />
                   <Text
                     style={[
                       styles.categoryChipText,
                       {
-                        color: isSelected ? theme.colors.onSurface : theme.colors.onSurfaceVariant,
-                        fontWeight: isSelected ? '700' : '500',
+                        color: isSelected ? buttonTextColor : theme.colors.onSurface,
+                        fontWeight: isSelected ? '600' : '400',
                       },
                     ]}
                   >
@@ -520,9 +516,9 @@ const styles = StyleSheet.create({
   categoryChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 8,
-    paddingHorizontal: 12,
-    borderRadius: 12,
+    paddingVertical: 9,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
     borderWidth: 1,
   },
   categoryChipText: {
@@ -567,9 +563,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   presetTimeChip: {
-    paddingVertical: 6,
-    paddingHorizontal: 12,
-    borderRadius: 8,
+    paddingVertical: 7,
+    paddingHorizontal: 14,
+    borderRadius: 9999,
     borderWidth: 1,
   },
   presetTimeText: {
@@ -591,9 +587,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   dayChip: {
-    width: 38,
+    width: 40,
     height: 40,
-    borderRadius: 10,
+    borderRadius: 20,
     borderWidth: 1,
     alignItems: 'center',
     justifyContent: 'center',
@@ -602,7 +598,7 @@ const styles = StyleSheet.create({
     fontSize: 12,
   },
   submitBtn: {
-    borderRadius: 14,
+    borderRadius: 9999,
     paddingVertical: 16,
     alignItems: 'center',
     justifyContent: 'center',

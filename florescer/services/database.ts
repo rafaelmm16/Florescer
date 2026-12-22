@@ -15,6 +15,10 @@ export const USER_PROFILE_KEY = 'userProfile';
 export const ONBOARDING_COMPLETED_KEY = '@florescer_onboarding_completed';
 
 export function getApiBaseUrl(): string {
+  const envUrl = process.env.EXPO_PUBLIC_API_URL?.trim();
+  if (envUrl) {
+    return envUrl.replace(/\/+$/, '');
+  }
   if (Platform.OS === 'web') {
     if (typeof window !== 'undefined' && window.location) {
       return `http://${window.location.hostname}:3001/api`;
@@ -94,6 +98,10 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
   };
+  const apiToken = process.env.EXPO_PUBLIC_API_TOKEN?.trim();
+  if (apiToken) {
+    headers['Authorization'] = `Bearer ${apiToken}`;
+  }
   try {
     const raw = await AsyncStorage.getItem(USER_PROFILE_KEY);
     if (raw) {
@@ -106,6 +114,37 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
     }
   } catch {}
   return headers;
+}
+
+/**
+ * Conflict-safe merge of local and remote routines using updatedAt timestamps per ID.
+ */
+export function mergeRoutines(local: Routine[], remote: Routine[]): Routine[] {
+  const byId = new Map<string, Routine>();
+  for (const r of remote) {
+    if (r?.id) byId.set(r.id, r);
+  }
+  for (const r of local) {
+    if (!r?.id) continue;
+    const prev = byId.get(r.id);
+    if (!prev) {
+      byId.set(r.id, r);
+    } else {
+      const prevTime = prev.updatedAt ? Date.parse(prev.updatedAt) : 0;
+      const localTime = r.updatedAt ? Date.parse(r.updatedAt) : 0;
+      byId.set(r.id, localTime >= prevTime ? r : prev);
+    }
+  }
+  const localIds = new Set(local.map((r) => r.id));
+  const result: Routine[] = [];
+  for (const r of local) {
+    const merged = byId.get(r.id);
+    if (merged) result.push(merged);
+  }
+  for (const [id, r] of byId.entries()) {
+    if (!localIds.has(id)) result.push(r);
+  }
+  return result;
 }
 
 /**
