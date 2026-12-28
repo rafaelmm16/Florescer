@@ -5,6 +5,7 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 ## 📱 Funcionalidades
 
 - ✅ **Gerenciamento de Hábitos por Dia da Semana**: Crie, edite, pause (modo férias), filtre por categoria e reorganize hábitos com arrastar e soltar, separando hábitos de **Hoje** de **Outros dias & Pausados**
+- ⚔️ **Boss Fight Cooperativo (Raid Semanal)**: Crie ou entre em salas com amigos via código de convite para enfrentar chefões semanais em arte halftone, causar dano crítico/fraqueza ao concluir hábitos, sofrer contra-ataques em grupo por metas pendentes e desbloquear loot cosmético (auras, títulos e emblemas)
 - 🌸 **Florescer Visual (Pétalas em Halftone)**: Cada hábito concluído acende uma pétala em uma flor geométrica interativa (`HalftoneBloom`), com botão **Desfazer** rápido em toast
 - 🔥 **Sistema de Ofensivas (Streaks)**: Contadores dinâmicos, recorde pessoal, proteção em modo férias e reversão limpa ao desmarcar no mesmo dia
 - 🔄 **Ciclo de Reset Diário Inteligente**: Zera automaticamente o progresso a cada novo dia mantendo suas ofensivas intactas
@@ -38,61 +39,72 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 ## 🚀 Como executar o projeto
 
 1. **Clone o repositório**
-```bash
-git clone https://github.com/seu-usuario/florescer.git
-cd florescer
-```
+
+   ```bash
+   git clone https://github.com/seu-usuario/florescer.git
+   cd florescer
+   ```
 
 2. **Instale as dependências**
-```bash
-cd florescer
-npm install
-```
+
+   ```bash
+   cd florescer
+   npm install
+   ```
 
 3. **Configure as Variáveis de Ambiente**
-Copie o arquivo de exemplo e preencha os valores desejados (`MONGODB_URI`, `CORS_ORIGIN`, `API_SECRET_TOKEN`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_TOKEN`):
-```bash
-cp .env.example .env
-```
-*(Nota: O arquivo `.env` já está no `.gitignore` e nunca será enviado para o GitHub).*
 
-4. **Inicie o servidor de sincronização em nuvem (opcional)**
-```bash
-npm run server
-```
+   Copie o arquivo de exemplo e preencha os valores desejados (`MONGODB_URI`, `CORS_ORIGIN`, `API_SECRET_TOKEN`, `EXPO_PUBLIC_API_URL`, `EXPO_PUBLIC_API_TOKEN`):
+
+   ```bash
+   cp .env.example .env
+   ```
+
+   *(Nota: O arquivo `.env` já está no `.gitignore` e nunca será enviado para o GitHub).*
+
+4. **Inicie o servidor de sincronização em nuvem e Raids (opcional)**
+
+   ```bash
+   npm run server
+   ```
 
 5. **Execute o aplicativo**
-```bash
-npx expo start -c
-```
+
+   ```bash
+   npx expo start -c
+   ```
 
 6. **Execute os testes unitários**
-```bash
-npx jest --watchAll=false
-```
+
+   ```bash
+   npx jest --watchAll=false
+   ```
 
 7. **Abra no dispositivo**
-- Pressione `w` para abrir na Web
-- Pressione `a` para abrir no emulador Android
-- Pressione `i` para abrir no simulador iOS
-- Ou use o Expo Go no seu celular para escanear o QR Code
+
+   - Pressione `w` para abrir na Web
+   - Pressione `a` para abrir no emulador Android
+   - Pressione `i` para abrir no simulador iOS
+   - Ou use o Expo Go no seu celular para escanear o QR Code
 
 ## 📦 Gerar APK & GitHub Releases
 
 O projeto já está configurado para compilar o `.apk` automaticamente no GitHub Actions e publicá-lo em **Releases** (sem precisar instalar o Android SDK localmente):
 
 - **Via Tag Git (Automático):**
-```bash
-git tag v1.0.0
-git push origin v1.0.0
-```
+
+  ```bash
+  git tag v1.0.0
+  git push origin v1.0.0
+  ```
+
 - **Manualmente no GitHub:** acesse **Actions → Build & Release Android APK → Run workflow**.
 - **Via EAS Build (opcional):**
-```bash
-cd florescer
-npm run build:apk
-```
 
+  ```bash
+  cd florescer
+  npm run build:apk
+  ```
 
 ## 🎨 Design System — Solar Bloom
 
