@@ -98,7 +98,8 @@ Um aplicativo mobile para controle e acompanhamento de hábitos — agora com **
 
 O projeto já está configurado para compilar o `.apk` automaticamente no GitHub Actions e publicá-lo em **Releases** (sem precisar instalar o Android SDK localmente):
 
-- **Via Tag Git (Automático):**
+- **Automático a cada push na `main`:** compila o `.apk` e publica uma nova release com a tag `v<versão>-build.<número>`.
+- **Via Tag Git (Versão Estável):**
 
   ```bash
   git tag v1.0.0
