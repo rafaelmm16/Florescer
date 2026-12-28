@@ -6,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import DraggableFlatList, { RenderItemParams } from 'react-native-draggable-flatlist';
 import { Routine } from '../types/routine';
 import { useRoutineStore } from '../store/useRoutineStore';
+import { useRaidStore } from '../store/useRaidStore';
 import RoutineItem from '../components/RoutineItem';
 import Header from '../components/Header';
 import { useTheme } from '../components/ThemeContext';
@@ -25,6 +26,7 @@ export default function HomeScreen() {
   const { theme, isDark } = useTheme();
 
   const { routines, loadRoutines, updateRoutine, deleteRoutine, reorderRoutines } = useRoutineStore();
+  const lastRaidAttack = useRaidStore((s) => s.lastAttack);
 
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [showOtherDays, setShowOtherDays] = useState<boolean>(false);
@@ -472,7 +474,9 @@ export default function HomeScreen() {
             <View style={styles.toastCapsule}>
               <View style={styles.toastDot} />
               <Text style={styles.toastText} numberOfLines={1}>
-                Pétala aberta · {undoToast.routine.name}
+                {lastRaidAttack?.applied
+                  ? `${lastRaidAttack.isCrit ? 'CRÍTICO ' : ''}-${lastRaidAttack.damage} HP no Boss · ${undoToast.routine.name}`
+                  : `Pétala aberta · ${undoToast.routine.name}`}
               </Text>
               <TouchableOpacity onPress={handleUndoComplete} activeOpacity={0.8} style={styles.toastUndoBtn}>
                 <Text style={styles.toastUndoText}>Desfazer</Text>

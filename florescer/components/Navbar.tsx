@@ -86,6 +86,7 @@ export default function Navbar() {
 
   const navItems = [
     { href: '/', icon: 'flower' as const, label: 'Hoje' },
+    { href: '/raid', icon: 'flame' as const, label: 'Raid' },
     { href: '/completed', icon: 'sparkles' as const, label: 'Insights' },
     { href: '/settings', icon: 'person' as const, label: 'Perfil' },
   ];
@@ -132,11 +133,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '88%',
-    maxWidth: 360,
+    width: '92%',
+    maxWidth: 400,
     height: 62,
     borderRadius: 9999,
-    paddingHorizontal: 7,
+    paddingHorizontal: 6,
     ...Platform.select({
       ios: {
         shadowColor: '#090807',
@@ -155,16 +156,16 @@ const styles = StyleSheet.create({
   button: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingVertical: 11,
-    paddingHorizontal: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
     borderRadius: 9999,
-    gap: 6,
+    gap: 5,
   },
   activeButton: {
     backgroundColor: '#FFFFFF',
   },
   buttonLabel: {
-    fontSize: 13,
+    fontSize: 12.5,
     letterSpacing: -0.1,
   },
   activeSolarDot: {

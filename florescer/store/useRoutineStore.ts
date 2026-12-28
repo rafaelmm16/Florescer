@@ -3,6 +3,7 @@ import { Routine } from '../types/routine';
 import { getRoutines, saveRoutines } from '../utils/storage';
 import { calculateCompletionUpdate, calculateUncompletionUpdate } from '../utils/streak';
 import { cancelRoutineReminder } from '../utils/notifications';
+import { useRaidStore } from './useRaidStore';
 
 interface RoutineStore {
   routines: Routine[];
@@ -66,6 +67,11 @@ export const useRoutineStore = create<RoutineStore>((set, get) => ({
 
     set({ routines: newRoutines });
     await saveRoutines(newRoutines);
+
+    // Strike active Raid Boss when a routine transitions to completed
+    if (finalRoutine.isCompleted && (!oldRoutine || !oldRoutine.isCompleted)) {
+      useRaidStore.getState().attackWithRoutine(finalRoutine).catch(() => {});
+    }
   },
 
   deleteRoutine: async (id) => {
