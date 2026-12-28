@@ -1,12 +1,19 @@
 # Florescer 🌱
 
-Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido com React Native e Expo.
+Um aplicativo mobile para controle e acompanhamento de hábitos — agora com **Boss Fight Cooperativo (Raid Semanal)** e **Biblioteca de Templates Pré-Prontos**, desenvolvido com React Native e Expo.
+
+## 📸 Capturas de Tela
+
+| Hoje | Raid Cooperativa | Biblioteca de Templates | Insights |
+| :---: | :---: | :---: | :---: |
+| ![Tela Hoje](docs/screenshots/hoje.png) | ![Tela Raid Cooperativa](docs/screenshots/raid.png) | ![Tela Biblioteca de Templates](docs/screenshots/templates.png) | ![Tela Insights](docs/screenshots/insights.png) |
 
 ## 📱 Funcionalidades
 
 - ✅ **Gerenciamento de Hábitos por Dia da Semana**: Crie, edite, pause (modo férias), filtre por categoria e reorganize hábitos com arrastar e soltar, separando hábitos de **Hoje** de **Outros dias & Pausados**
-- ⚔️ **Boss Fight Cooperativo (Raid Semanal)**: Crie ou entre em salas com amigos via código de convite para enfrentar chefões semanais em arte halftone, causar dano crítico/fraqueza ao concluir hábitos, sofrer contra-ataques em grupo por metas pendentes e desbloquear loot cosmético (auras, títulos e emblemas)
-- 🌸 **Florescer Visual (Pétalas em Halftone)**: Cada hábito concluído acende uma pétala em uma flor geométrica interativa (`HalftoneBloom`), com botão **Desfazer** rápido em toast
+- ⚔️ **Boss Fight Cooperativo (Raid Semanal)**: Crie ou entre em salas com amigos via código de convite para enfrentar chefões semanais em arte halftone (`Espectro da Procrastinação`, `Golem da Inércia`, `Hidra da Distração` e `Titã do Eclipse`), causar dano com multiplicador de ofensiva, fraqueza e golpe crítico, sofrer contra-ataques em grupo por metas pendentes e desbloquear loot cosmético (auras, títulos e emblemas)
+- 📚 **Biblioteca de Templates Pré-Prontos**: Escolha entre **17 templates individuais** e **5 pacotes prontos** (*Manhã Solar*, *Modo Foco & Estudos*, *Corpo em Movimento*, *Noite Serena* e *Esquadrão Anti-Boss*) com busca em tempo real, filtro por categoria, adição em 1 toque sem duplicatas ou personalização completa antes de salvar
+- 🌸 **Florescer Visual (Pétalas em Halftone)**: Cada hábito concluído acende uma pétala em uma flor geométrica interativa (`HalftoneBloom`), com botão **Desfazer** rápido em toast e feedback de dano no chefão ativo
 - 🔥 **Sistema de Ofensivas (Streaks)**: Contadores dinâmicos, recorde pessoal, proteção em modo férias e reversão limpa ao desmarcar no mesmo dia
 - 🔄 **Ciclo de Reset Diário Inteligente**: Zera automaticamente o progresso a cada novo dia mantendo suas ofensivas intactas
 - ⏱️ **Timer de Foco com Anel Pontilhado**: Cronômetro com anel circular de progresso pontilhado, aura solar, presets (5, 10, 15 e 25 min), controles `-10s/+10s` e som zen ao finalizar
@@ -25,10 +32,10 @@ Um aplicativo mobile para controle e acompanhamento de hábitos, desenvolvido co
 - **Expo Router** - Roteamento declarativo baseado em arquivos
 - **Zustand & AsyncStorage** - Gerenciamento de estado e persistência local offline-first
 - **Node.js, Express 5 & MongoDB Atlas** - API REST com autenticação Bearer opcional, CORS configurável, rate limiting e merge por `updatedAt`
-- **React Native SVG & @expo-google-fonts/inter** - Ilustrações orgânicas em halftone (`HalftoneBloom`, `DottedProgressRing`) e tipografia geométrica `Inter`
+- **React Native SVG & @expo-google-fonts/inter** - Ilustrações orgânicas em halftone (`HalftoneBloom`, `DottedProgressRing`, `HalftoneBoss`) e tipografia geométrica `Inter`
 - **Expo Notifications, Haptics & Local Authentication** - Lembretes agendados, feedback tátil e bloqueio biométrico
 - **React Native Draggable FlatList, Reanimated & Gesture Handler** - Reorganização fluida de hábitos e micro-interações
-- **Jest & jest-expo** - Testes unitários automatizados para streaks, modo férias, reversão diária e sincronização
+- **Jest & jest-expo** - Testes unitários automatizados para streaks, modo férias, sincronização, motor de combate da Raid e biblioteca de templates
 
 ## 📋 Pré-requisitos
 
@@ -112,9 +119,9 @@ O aplicativo utiliza um design system minimalista e orgânico inspirado em aplic
 
 - **Paleta**: Fundo alabastro fosco (`#F2F2F2`), cartões brancos flutuantes (`#FFFFFF`), elementos ativos em preto obsidiana (`#090807`) e destaque solar terracota/âmbar (`#E85D22` / `#FFB067`), com modo escuro harmonizado
 - **Inversão Branco ↔ Obsidiana**: Cartões de hábitos, dimensões e filtros invertem de branco para preto obsidiana ao serem selecionados/expandidos
-- **Arte Halftone em SVG**: Componentes `HalftoneBloom`, `DottedProgressRing`, `TenDotMeter` e `MicroPetalBadge` em `components/BloomArtwork.tsx`
-- **Tipografia**: Família geométrica `Inter` com números tabulares para métricas e cronômetros
-- **Navegação**: Dock flutuante em cápsula obsidiana na parte inferior com indicador ativo branco e ponto solar laranja
+- **Arte Halftone em SVG**: Componentes `HalftoneBloom`, `DottedProgressRing`, `TenDotMeter` e `MicroPetalBadge` em `components/BloomArtwork.tsx`, além dos chefões semanais e auras cosméticas em `components/BossArtwork.tsx`
+- **Tipografia**: Família geométrica `Inter` com números tabulares para métricas, barras de HP e cronômetros
+- **Navegação**: Dock flutuante em cápsula obsidiana na parte inferior (`Hoje`, `Raid`, `Insights`, `Perfil`) com indicador ativo branco e ponto solar laranja
 
 ## 👨‍💻 Autor
 
